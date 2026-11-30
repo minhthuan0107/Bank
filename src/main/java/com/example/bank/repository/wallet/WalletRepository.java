@@ -67,6 +67,17 @@ public interface WalletRepository extends JpaRepository<Wallet, Long> {
                         @Param("amount") BigDecimal amount
     );
 
+    // Cashback is new money: it raises the total and the available balance.
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            UPDATE Wallet w
+            SET w.availableBalance = w.availableBalance + :amount,
+                w.totalBalance = w.totalBalance + :amount
+            WHERE w.userId = :userId
+              AND w.currency = com.example.bank.enums.wallet.Stablecoin.USD
+            """)
+    int creditCashback(@Param("userId") Long userId, @Param("amount") BigDecimal amount);
+
     @Query("""
             SELECT w.availableBalance
             FROM Wallet w

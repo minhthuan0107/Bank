@@ -170,7 +170,7 @@ public class CashbackRuleServiceImpl implements CashbackRuleService {
     public void approveCashbackBatch(List<Long> userIds, String month) {
         if (userIds == null || userIds.isEmpty()) return;
         List<UserCashbackMonthly> monthlyList =
-                userCashbackMonthlyRepository.findByUserIdInAndMonth(userIds, month);
+                userCashbackMonthlyRepository.findForUpdate(userIds, month);
         Map<Long, UserCashbackMonthly> monthlyMap =
                 monthlyList.stream()
                         .collect(Collectors.toMap(UserCashbackMonthly::getUserId, m -> m));
@@ -188,7 +188,7 @@ public class CashbackRuleServiceImpl implements CashbackRuleService {
             BigDecimal cashback = monthly.getCashbackAmount();
 
             // ===== CREDIT WALLET =====
-            int updated = walletRepository.increaseBalance(userId, cashback);
+            int updated = walletRepository.creditCashback(userId, cashback);
             if (updated == 0) {
                 throw new WalletException(
                         MessageKeys.WALLET_UPDATE_FAILED,
@@ -212,7 +212,7 @@ public class CashbackRuleServiceImpl implements CashbackRuleService {
         }
 
         List<UserCashbackMonthly> monthlyList =
-                userCashbackMonthlyRepository.findByUserIdInAndMonth(userIds, month);
+                userCashbackMonthlyRepository.findForUpdate(userIds, month);
         Map<Long, UserCashbackMonthly> monthlyMap =
                 monthlyList.stream()
                         .collect(Collectors.toMap(

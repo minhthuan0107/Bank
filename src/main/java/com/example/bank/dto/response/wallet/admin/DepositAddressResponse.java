@@ -21,9 +21,6 @@ public class DepositAddressResponse {
     @JsonProperty("address")
     private String address;
 
-    @JsonProperty("display_order")
-    private Integer displayOrder;
-
     @JsonProperty("status")
     private String status;
 }

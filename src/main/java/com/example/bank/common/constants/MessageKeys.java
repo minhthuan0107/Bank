@@ -53,6 +53,8 @@ public class MessageKeys {
     public static final String OTP_EXPIRED_OR_NOT_FOUND = "auth.otp.expired_or_not_found";
     public static final String OTP_INVALID = "auth.otp.invalid";
     public static final String LOGIN_OTP_TOO_MANY_ATTEMPTS = "auth.otp.too_many_attempts";
+    public static final String CARD_CREATION_ADDRESS_REQUIRED = "card.creation.address_required";
+    public static final String CARD_CREATION_DEPOSIT_REQUIRED = "card.creation.deposit_required";
     public static final String EMAIL_ALREADY_EXISTS = "auth.email.already_exists";
 
     // ===== CURRENCY =====

@@ -10,7 +10,7 @@ import com.example.bank.dto.response.wallet.user.CashbackTierResponse;
 import com.example.bank.entity.wallet.CashbackRule;
 import com.example.bank.entity.wallet.UserCashbackMonthly;
 import com.example.bank.enums.wallet.CashbackStatus;
-import com.example.bank.repository.wallet.CardTransactionRepository;
+import com.example.bank.repository.wallet.infini.InfiniCardTransactionRepository;
 import com.example.bank.repository.wallet.CashbackRuleRepository;
 import com.example.bank.repository.wallet.UserCashbackMonthlyRepository;
 import com.example.bank.service.cashback.user.CashbackService;
@@ -34,7 +34,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CashbackServiceImpl implements CashbackService {
 
-    private final CardTransactionRepository cardTransactionRepository;
+    private final InfiniCardTransactionRepository cardTransactions;
     private final CashbackRuleRepository cashbackRuleRepository;
     private final UserCashbackMonthlyRepository monthlyRepository;
     private final WalletProperties walletProperties;
@@ -112,10 +112,9 @@ public class CashbackServiceImpl implements CashbackService {
                 .atStartOfDay(ZoneOffset.UTC)
                 .toInstant();
 
-        BigDecimal totalSpent = cardTransactionRepository
-                .sumByUserAndMonth(userId, start, end);
-
-        totalSpent = defaultZero(totalSpent);
+        // Refunds can exceed purchases; the dashboard never shows a negative spend.
+        BigDecimal totalSpent = defaultZero(cardTransactions.sumSpentByUser(userId, start, end))
+                .max(BigDecimal.ZERO);
 
         List<CashbackRule> rules = cashbackRuleRepository
                 .findAllByIsActiveTrueOrderByMinSpentAsc();

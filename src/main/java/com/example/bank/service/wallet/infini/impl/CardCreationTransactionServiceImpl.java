@@ -23,6 +23,7 @@ import com.example.bank.entity.wallet.infini.CardCreationOrder;
 import com.example.bank.repository.wallet.infini.CardCreationOrderRepository;
 import com.example.bank.repository.wallet.slash.CardRepository;
 import com.example.bank.entity.wallet.infini.InfiniCard;
+import com.example.bank.service.wallet.user.WalletOnboardingService;
 import com.example.bank.repository.wallet.infini.InfiniCardRepository;
 
 @Service
@@ -34,6 +35,7 @@ public class CardCreationTransactionServiceImpl implements CardCreationTransacti
     private final UserRepository users;
     private final CardRepository legacyCards;
     private final InfiniCardRepository infiniCards;
+    private final WalletOnboardingService onboarding;
 
     private static final Duration PROVIDER_TIMEOUT = Duration.ofMinutes(30);
     // Release a missing card only long after the apply request was sent.
@@ -57,6 +59,7 @@ public class CardCreationTransactionServiceImpl implements CardCreationTransacti
             }
             return new Reservation(old, false);
         }
+        onboarding.requireCardEligibility(userId); // Wallet address and a first approved deposit.
         if (!"ACTIVE".equals(wallet.getStatus()) || Boolean.TRUE.equals(wallet.getIsLocked()) ||
                 wallet.getDeletedAt() != null) {
             throw error(MessageKeys.CARD_CREATION_WALLET_UNAVAILABLE);
