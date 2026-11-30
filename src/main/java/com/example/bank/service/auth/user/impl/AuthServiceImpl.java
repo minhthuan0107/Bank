@@ -1,5 +1,7 @@
 package com.example.bank.service.auth.user.impl;
 
+import com.example.bank.dto.response.otp.OtpEnqueuedResponse;
+import com.example.bank.service.auth.user.LoginOtpService;
 import com.example.bank.common.config.security.UserDetailsImpl;
 import com.example.bank.common.config.security.jwt.JwtTokenUtils;
 import com.example.bank.common.constants.MessageKeys;
@@ -57,6 +59,7 @@ public class AuthServiceImpl implements AuthService {
     private final StringRedisTemplate redisTemplate;
     private final WalletAdminService walletService;
     private final AuthSessionRepository authSessionRepository;
+    private final LoginOtpService loginOtpService;
     @PostConstruct
     public void init() {
         defaultUserRole = roleRepository.findByName("USER")
@@ -68,9 +71,46 @@ public class AuthServiceImpl implements AuthService {
     //  ĐĂNG NHẬP
     @Override
     @Transactional
-    public TokenResponse signin(String username, String password, HttpServletRequest request) {
+    public TokenResponse signin(String username, String password, String otp, HttpServletRequest request) {
 
         AuthContext ctx = AuthContext.from(request);
+        UserDetailsImpl principal = authenticateUser(username, password, ctx);
+
+        // Mật khẩu đúng rồi mới kiểm tra OTP; OTP đúng mới tạo session
+        loginOtpService.consume(principal.getId(), otp);
+
+        // Login success
+        log.info("Login-SUCCESS: username={}, ip={}, userAgent={}",
+                maskUsername(username),
+                ctx.getIp(),
+                ctx.getUserAgent()
+        );
+
+        // Session & token
+        AuthSession session = authSessionService.createSessionBeforeIssueToken(
+                principal,
+                AuthContext.resolveClientIp(request),
+                ctx.getUserAgent()
+        );
+
+        // Generate token response
+        return generateTokenResponse(principal,session);
+    }
+
+    //  GỬI OTP ĐĂNG NHẬP: chỉ gửi khi username/password đúng
+    @Override
+    @Transactional(readOnly = true)
+    public OtpEnqueuedResponse requestLoginOtp(String username, String password, HttpServletRequest request) {
+        AuthContext ctx = AuthContext.from(request);
+        UserDetailsImpl principal = authenticateUser(username, password, ctx);
+        User user = userRepository.findById(principal.getId()).orElseThrow(() -> new UnauthorizedException(
+                MessageKeys.AUTHENTICATED_USER_NOT_FOUND,
+                HttpStatus.UNAUTHORIZED));
+        return loginOtpService.send(user.getId(), user.getEmail(), ctx.getIp());
+    }
+
+    // Xác thực username/password và chính sách đăng nhập kênh user
+    private UserDetailsImpl authenticateUser(String username, String password, AuthContext ctx) {
 
         // Xác thực username/password
         Authentication authentication;
@@ -111,23 +151,7 @@ public class AuthServiceImpl implements AuthService {
 
         // Validate chính sách đăng nhập
         validateLoginPolicy(user, principal, ctx, username);
-
-        // Login success
-        log.info("Login-SUCCESS: username={}, ip={}, userAgent={}",
-                maskUsername(username),
-                ctx.getIp(),
-                ctx.getUserAgent()
-        );
-
-        // Session & token
-        AuthSession session = authSessionService.createSessionBeforeIssueToken(
-                principal,
-                AuthContext.resolveClientIp(request),
-                ctx.getUserAgent()
-        );
-
-        // Generate token response
-        return generateTokenResponse(principal,session);
+        return principal;
     }
 
     // Map lý do thất bại từ AuthenticationException

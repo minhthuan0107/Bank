@@ -1,5 +1,7 @@
 package com.example.bank.controller.user.auth;
 
+import com.example.bank.dto.request.auth.UserSigninRequest;
+import com.example.bank.dto.response.otp.OtpEnqueuedResponse;
 import com.example.bank.common.config.security.UserDetailsImpl;
 import com.example.bank.common.constants.MessageKeys;
 import com.example.bank.common.response.ApiResponse;
@@ -28,13 +30,28 @@ public class AuthController {
     private final AuthServiceImpl authService;
     private final LocalizationUtils i18n;
     private final ForgotPasswordService forgotPasswordService;
+    //Api gửi OTP đăng nhập (username + password phải đúng)
+    @PermitAll
+    @PostMapping("/request-login-otp")
+    public ResponseEntity<ApiResponse<OtpEnqueuedResponse>> requestLoginOtp(
+            @Valid @RequestBody SigninRequest requestDto,
+            HttpServletRequest request) {
+        OtpEnqueuedResponse sent = authService.requestLoginOtp(
+                requestDto.getUsername(), requestDto.getPassword(), request);
+        return ResponseEntity.ok(ApiResponse.success(
+                HttpStatus.OK.value(),
+                i18n.getLocalizedMessage(MessageKeys.OTP_ENQUEUED),
+                sent));
+    }
+
     //Api đăng nhập
     @PermitAll
     @PostMapping(value = "/signin")
-    public ResponseEntity<SigninResponse> signin(@Valid @RequestBody SigninRequest requestDto,
+    public ResponseEntity<SigninResponse> signin(@Valid @RequestBody UserSigninRequest requestDto,
                                                  HttpServletRequest request) {
         // gọi service xác thực + sinh token
-        TokenResponse tokens = authService.signin(requestDto.getUsername(), requestDto.getPassword(), request);
+        TokenResponse tokens = authService.signin(requestDto.getUsername(), requestDto.getPassword(),
+                requestDto.getOtp(), request);
         // trả response thống nhất
         return ResponseEntity.ok(
                 SigninResponse.builder()

@@ -9,6 +9,52 @@
       "name": "Happy path",
       "item": [
         {
+          "name": "Request login OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/request-login-otp",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "request-login-otp"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Emails a 6-digit code. Put it in the \"login_otp\" variable."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('code sent', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "00 Sign in",
           "request": {
             "method": "POST",
@@ -30,7 +76,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"otp\": \"{{login_otp}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -40,7 +86,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Needs a USER account with a USD wallet. Saves access_token."
+            "description": "Run \"Request login OTP\" first and set \"login_otp\". Needs a USER account with a USD wallet. Saves access_token."
           },
           "event": [
             {
