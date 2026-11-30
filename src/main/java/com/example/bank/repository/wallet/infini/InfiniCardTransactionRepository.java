@@ -1,6 +1,7 @@
 package com.example.bank.repository.wallet.infini;
 
 import com.example.bank.entity.wallet.infini.InfiniCardTransaction;
+import com.example.bank.projection.UserSpentProjection;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,6 +18,36 @@ public interface InfiniCardTransactionRepository extends JpaRepository<InfiniCar
     void deleteByCard(@Param("cardId") Long cardId);
 
     boolean existsByCardId(Long cardId);
+
+    // Net spend per user for cashback: completed purchases minus completed refunds and reversals.
+    // Fees are excluded. Every user with a transaction in the period is returned, also with 0.
+    @Query("""
+            SELECT t.userId AS userId, SUM(CASE
+                       WHEN t.status = 'completed' AND t.type = 'consume' THEN ABS(t.amount)
+                       WHEN t.status = 'completed' AND t.type IN ('refund', 'reversal') THEN -ABS(t.amount)
+                       ELSE 0
+                   END) AS totalSpent
+            FROM InfiniCardTransaction t
+            WHERE t.transactionTime >= :start AND t.transactionTime < :end
+              AND (t.currency IS NULL OR t.currency = 'USD')
+            GROUP BY t.userId
+            ORDER BY t.userId
+            """)
+    java.util.List<UserSpentProjection> sumSpentPerUser(@Param("start") Instant start, @Param("end") Instant end);
+
+    // Same rule for one user; null when there is no transaction.
+    @Query("""
+            SELECT SUM(CASE
+                       WHEN t.status = 'completed' AND t.type = 'consume' THEN ABS(t.amount)
+                       WHEN t.status = 'completed' AND t.type IN ('refund', 'reversal') THEN -ABS(t.amount)
+                       ELSE 0
+                   END)
+            FROM InfiniCardTransaction t
+            WHERE t.userId = :userId AND t.transactionTime >= :start AND t.transactionTime < :end
+              AND (t.currency IS NULL OR t.currency = 'USD')
+            """)
+    java.math.BigDecimal sumSpentByUser(@Param("userId") Long userId, @Param("start") Instant start,
+                                        @Param("end") Instant end);
 
     // History for one user (userId set) or for admins (userId null).
     @Query("""

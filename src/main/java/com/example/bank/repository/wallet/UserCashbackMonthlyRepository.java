@@ -16,7 +16,10 @@ import java.util.Optional;
 public interface UserCashbackMonthlyRepository extends JpaRepository<UserCashbackMonthly,Long> {
     Optional<UserCashbackMonthly> findByUserIdAndMonth(Long userId, String month);
 
-    List<UserCashbackMonthly> findByUserIdInAndMonth(List<Long> userIds, String month);
+    // Locked, so the scheduler and admin approvals cannot overwrite each other or pay twice.
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM UserCashbackMonthly m WHERE m.userId IN :userIds AND m.month = :month ORDER BY m.userId")
+    List<UserCashbackMonthly> findForUpdate(@Param("userIds") List<Long> userIds, @Param("month") String month);
 
     @Query("""
     SELECT m

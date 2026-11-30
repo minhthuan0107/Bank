@@ -37,8 +37,17 @@ Trước khi bật: sao lưu DB và kiểm tra trên một giao dịch thật r�
 - `INFINI_TRANSACTION_SYNC_DELAY_MS` (mặc định 60000), `INFINI_BALANCE_SYNC_ENABLED` (mặc định `false`).
 - Flyway V18: `infini_card_transactions`, `infini_balance_adjustments`, cột `cards_infini.synced_at`.
 
+## Cashback
+
+- Chi tiêu tính từ giao dịch Infini: `consume` đã `completed`, trừ `refund` và `reversal` đã `completed`. Không tính phí. `clearing` không tính.
+- Tính theo tháng của `transaction_time` (UTC), mỗi 30 phút. Trong 7 ngày đầu tháng tính lại cả tháng trước.
+- Chỉ sửa dòng `PENDING`. Nếu hoàn tiền làm chi tiêu xuống dưới mọi bậc thì dòng `PENDING` bị xóa.
+- User không có giao dịch Infini trong tháng: dòng cũ được giữ nguyên.
+- Duyệt cashback cộng vào `available` và `total` của ví.
+- Cách tính cần được đối chiếu lại với giao dịch thật.
+
 ## Chưa làm
 
-Cashback và thống kê tài chính của admin vẫn tính theo giao dịch Slash.
+Thống kê tài chính của admin vẫn tính theo giao dịch Slash.
 
 Tham khảo: [Card API](https://developer.infini.money/docs/en/card-api), [Webhook](https://developer.infini.money/docs/en/7-webhook).

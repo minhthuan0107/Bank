@@ -39,7 +39,7 @@ public class CashbackBatchProcessor {
                 .toList();
 
         Map<Long, UserCashbackMonthly> existing =
-                monthlyRepository.findByUserIdInAndMonth(userIds, month)
+                monthlyRepository.findForUpdate(userIds, month)
                         .stream()
                         .collect(Collectors.toMap(
                                 UserCashbackMonthly::getUserId,
@@ -52,38 +52,9 @@ public class CashbackBatchProcessor {
             Long userId = p.getUserId();
             BigDecimal totalSpent = p.getTotalSpent();
 
-            log.info(
-                    "Cashback candidate month={} userId={} totalSpent={}",
-                    month,
-                    userId,
-                    totalSpent
-            );
-
-            if (userId == null || totalSpent == null || totalSpent.compareTo(BigDecimal.ZERO) <= 0) {
-                log.info(
-                        "Skip cashback reason=INVALID_TOTAL_SPENT month={} userId={} totalSpent={}",
-                        month,
-                        userId,
-                        totalSpent
-                );
+            if (userId == null || totalSpent == null) {
                 continue;
             }
-
-            CashbackRule rule = findMatchedRule(rules, totalSpent);
-            if (rule == null) {
-                log.info(
-                        "Skip cashback reason=NO_MATCHED_RULE month={} userId={} totalSpent={} rulesSize={}",
-                        month,
-                        userId,
-                        totalSpent,
-                        rules == null ? 0 : rules.size()
-                );
-                continue;
-            }
-
-            BigDecimal cashback = totalSpent
-                    .multiply(rule.getCashbackPercent())
-                    .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
 
             UserCashbackMonthly monthly = existing.get(userId);
 
@@ -93,6 +64,20 @@ public class CashbackBatchProcessor {
                             || monthly.getStatus() == CashbackStatus.REJECTED)) {
                 continue;
             }
+
+            CashbackRule rule = totalSpent.signum() > 0 ? findMatchedRule(rules, totalSpent) : null;
+            if (rule == null) {
+                // Refunds can take a user below every tier: the pending amount must not stay.
+                if (monthly != null) {
+                    monthlyRepository.delete(monthly);
+                    log.info("Removed pending cashback month={} userId={} totalSpent={}", month, userId, totalSpent);
+                }
+                continue;
+            }
+
+            BigDecimal cashback = totalSpent
+                    .multiply(rule.getCashbackPercent())
+                    .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
 
             if (monthly == null) {
                 monthly = new UserCashbackMonthly();
