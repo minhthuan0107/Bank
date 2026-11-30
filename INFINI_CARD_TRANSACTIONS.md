@@ -46,8 +46,8 @@ Trước khi bật: sao lưu DB và kiểm tra trên một giao dịch thật r�
 - Duyệt cashback cộng vào `available` và `total` của ví.
 - Cách tính cần được đối chiếu lại với giao dịch thật.
 
-## Chưa làm
+## Thống kê tài chính của user (admin)
 
-Thống kê tài chính của admin vẫn tính theo giao dịch Slash.
+Khối giao dịch thẻ lấy từ giao dịch Infini: `posted` = mua đã `completed`, `pending` = mua `pending`/`authorized`, `failed` = mua `failed`, `reversed` = `refund`/`reversal` đã `completed`.
 
 Tham khảo: [Card API](https://developer.infini.money/docs/en/card-api), [Webhook](https://developer.infini.money/docs/en/7-webhook).
