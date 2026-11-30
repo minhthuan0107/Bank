@@ -264,11 +264,11 @@ public class DepositServiceImpl implements DepositService {
                 currency,
                 network.name(),
 
-                // Source: địa chỉ user gửi tiền
-                externalAddress.getAddress(),
-
                 // Destination: địa chỉ Bank nhận tiền
                 depositAddress.getAddress(),
+
+                // Source: địa chỉ user gửi tiền
+                externalAddress.getAddress(),
 
                 request.getAmount(),
                 fee,
