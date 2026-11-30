@@ -37,7 +37,7 @@ public class InfiniFundingResponse {
     @JsonProperty("failure_reason")
     private String failureReason;
 
-    private static String failureReason(InfiniFundingOrder order) {
+    static String failureReason(InfiniFundingOrder order) {
         if (!InfiniFundingOrder.FAILED.equals(order.getStatus()) || order.getReviewReason() == null) return null;
         return switch (order.getReviewReason()) {
             case "PROVIDER_ERROR_21021" -> "TOP_UP_TOO_SMALL"; // Seen for 1 USD; not documented by Infini.

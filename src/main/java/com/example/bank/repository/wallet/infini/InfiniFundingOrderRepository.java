@@ -26,6 +26,33 @@ public interface InfiniFundingOrderRepository extends JpaRepository<InfiniFundin
     Optional<InfiniFundingOrder> findFirstByCardIdAndTypeAndStatusOrderBySubmitStartedAtDesc(
             Long cardId, String type, String status);
 
+    // History for one user (userId set) or for admins (userId null).
+    @Query("""
+        SELECT o
+        FROM InfiniFundingOrder o, InfiniCard c, User u
+        WHERE c.id = o.cardId AND u.id = o.userId
+          AND (:userId IS NULL OR o.userId = :userId)
+          AND (:username IS NULL OR LOWER(u.username) LIKE LOWER(CONCAT('%', :username, '%')))
+          AND (:last4 IS NULL OR c.last4 LIKE CONCAT('%', :last4, '%'))
+          AND (:type IS NULL OR o.type = :type)
+          AND (:status IS NULL OR o.status = :status)
+          AND (:fromTime IS NULL OR o.createdAt >= :fromTime)
+          AND (:toTime IS NULL OR o.createdAt <= :toTime)
+        """)
+    org.springframework.data.domain.Page<InfiniFundingOrder> search(
+            @Param("userId") Long userId,
+            @Param("username") String username,
+            @Param("last4") String last4,
+            @Param("type") String type,
+            @Param("status") String status,
+            @Param("fromTime") Instant fromTime,
+            @Param("toTime") Instant toTime,
+            Pageable pageable);
+
+    boolean existsByCardIdAndStatusIn(Long cardId, Collection<String> statuses);
+
+    boolean existsByCardIdAndUpdatedAtGreaterThanEqual(Long cardId, Instant time);
+
     Optional<InfiniFundingOrder> findByProviderTxId(String providerTxId);
 
     // Sent, but the result was never recorded: candidates for a provider webhook.

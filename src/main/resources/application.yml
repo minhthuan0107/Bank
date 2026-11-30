@@ -42,7 +42,7 @@ spring:
   task:
     scheduling:
       pool:
-        size: 4
+        size: 5
 
   jackson:
     generator:
@@ -111,6 +111,9 @@ infini:
   creation-poll-delay-ms: ${INFINI_CREATION_POLL_DELAY_MS:10000}
   funding-poll-delay-ms: ${INFINI_FUNDING_POLL_DELAY_MS:30000}
   webhook-secret: ${INFINI_WEBHOOK_SECRET:}
+  transaction-sync-delay-ms: ${INFINI_TRANSACTION_SYNC_DELAY_MS:60000}
+  # Changes wallet balances from the balance Infini reports. Enable only after checking it on real data.
+  balance-sync-enabled: ${INFINI_BALANCE_SYNC_ENABLED:false}
 
 ses:
   from:

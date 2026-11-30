@@ -19,6 +19,12 @@
 | `POST {api.prefix}/infini-cards/{cardId}/withdraw` | Rút tiền từ thẻ về ví |
 | `GET {api.prefix}/infini-cards/funding/{requestId}` | Trạng thái một yêu cầu |
 
+| `GET {api.prefix}/infini-cards/funding` | Lịch sử nạp/rút của user. Lọc: `last4`, `type` (`TOP_UP`, `REDEEM`), `status`, `fromTime`, `toTime`, `page` |
+| `GET {api.prefix}/admin/infini-cards/funding` | Lịch sử cho admin, thêm lọc `userId`, `username` |
+| `GET {api.prefix}/infini-cards/dashboard` | Tổng số dư thẻ đang hoạt động, số thẻ hoạt động và bị khóa |
+
+Danh sách thẻ `GET {api.prefix}/infini-cards` nhận thêm `cardNumber` (4 số cuối), `cardName`, `status`, `fromTime`, `toTime`.
+
 Body của nạp và rút:
 
 ```json

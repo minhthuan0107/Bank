@@ -49,12 +49,15 @@ class InfiniWebhookServiceTest {
     @Mock CardCreationOrderRepository creationOrders;
     @Mock CardCreationTransactionService creationLedger;
     @Mock CardCreationService creationService;
+    @Mock com.example.bank.repository.wallet.infini.InfiniCardRepository cards;
+    @Mock InfiniTransactionSyncService transactionSync;
     InfiniWebhookServiceImpl service;
     InfiniWebhookEvent stored;
 
     @BeforeEach @SuppressWarnings("unchecked") void setup() {
         service = new InfiniWebhookServiceImpl(properties, new ObjectMapper(), tx, events, fundingOrders,
-                fundingLedger, creationOrders, creationLedger, creationService);
+                fundingLedger, creationOrders, creationLedger, creationService,
+                cards, transactionSync);
         lenient().when(properties.getWebhookSecret()).thenReturn(SECRET);
         lenient().when(tx.execute(any())).thenAnswer(i -> ((TransactionCallback<Object>) i.getArgument(0))
                 .doInTransaction(mock(TransactionStatus.class)));
@@ -166,5 +169,21 @@ class InfiniWebhookServiceTest {
         deliver("evt-1", transaction("top_up", "completed", "20.00"));
         assertEquals(InfiniWebhookEvent.RECEIVED, stored.getStatus());
         assertEquals(1, stored.getAttempts());
+    }
+
+    @Test void spendingEventSyncsThatCard() throws Exception {
+        when(cards.findByInfiniCardId("infini-9")).thenReturn(Optional.of(
+                com.example.bank.entity.wallet.infini.InfiniCard.builder().id(9L).build()));
+        deliver("evt-3", transaction("consume", "completed", "8"));
+        verify(transactionSync).syncCard(9L);
+        assertEquals(InfiniWebhookEvent.PROCESSED, stored.getStatus());
+    }
+
+    @Test void failedSyncKeepsTheEventForRetry() throws Exception {
+        when(cards.findByInfiniCardId("infini-9")).thenReturn(Optional.of(
+                com.example.bank.entity.wallet.infini.InfiniCard.builder().id(9L).build()));
+        doThrow(new java.io.IOException("down")).when(transactionSync).syncCard(9L);
+        deliver("evt-4", transaction("refund", "completed", "8"));
+        assertEquals(InfiniWebhookEvent.RECEIVED, stored.getStatus());
     }
 }

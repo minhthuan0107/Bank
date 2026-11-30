@@ -7,6 +7,8 @@ import com.example.bank.common.utils.LocalizationUtils;
 import com.example.bank.dto.response.wallet.infini.AdminInfiniCardPageResponse;
 import com.example.bank.enums.wallet.CardStatus;
 import com.example.bank.service.wallet.infini.AdminInfiniCardService;
+import com.example.bank.service.wallet.infini.InfiniFundingHistoryService;
+import com.example.bank.dto.response.wallet.infini.InfiniFundingHistoryPage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import com.example.bank.dto.response.wallet.infini.InfiniTransactionPage;
+import com.example.bank.service.wallet.infini.InfiniTransactionHistoryService;
+import com.example.bank.service.wallet.infini.InfiniTransactionQuery;
 import java.time.Instant;
 
 /** Admin management of Infini cards. Separate from /admin/cards (Slash) so card IDs are never mixed up. */
@@ -23,6 +28,8 @@ import java.time.Instant;
 public class AdminInfiniCardController {
 
     private final AdminInfiniCardService adminCardService;
+    private final InfiniFundingHistoryService fundingHistoryService;
+    private final InfiniTransactionHistoryService transactionHistoryService;
     private final LocalizationUtils i18n;
 
     @GetMapping
@@ -43,6 +50,44 @@ public class AdminInfiniCardController {
                         adminCardService.getCards(cardNumber, cardName, username, status, fromTime, toTime, page)
                 )
         );
+    }
+
+    @GetMapping("/transactions")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<InfiniTransactionPage>> getTransactions(
+            @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) String username,
+            @RequestParam(required = false) String last4,
+            @RequestParam(required = false) String merchant,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Instant fromTime,
+            @RequestParam(required = false) Instant toTime,
+            @RequestParam(defaultValue = "0") int page
+    ) {
+        var query = new InfiniTransactionQuery(last4, merchant, type, status, fromTime, toTime);
+        return ResponseEntity.ok(ApiResponse.success(
+                HttpStatus.OK.value(),
+                i18n.getLocalizedMessage(MessageKeys.CARD_TRANSACTION_LIST_SUCCESS),
+                transactionHistoryService.forAdmin(userId, username, query, page)));
+    }
+
+    @GetMapping("/funding")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<InfiniFundingHistoryPage>> getFundingHistory(
+            @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) String username,
+            @RequestParam(required = false) String last4,
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Instant fromTime,
+            @RequestParam(required = false) Instant toTime,
+            @RequestParam(defaultValue = "0") int page
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                HttpStatus.OK.value(),
+                i18n.getLocalizedMessage(MessageKeys.INFINI_FUNDING_STATUS_SUCCESS),
+                fundingHistoryService.forAdmin(userId, username, last4, type, status, fromTime, toTime, page)));
     }
 
     @PostMapping("/{cardId}/lock")
