@@ -29,6 +29,7 @@ class CardCreationLedgerTest {
     @Mock UserRepository users;
     @Mock CardRepository legacyCards;
     @Mock InfiniCardRepository infiniCards;
+    @Mock com.example.bank.service.wallet.user.WalletOnboardingService onboarding;
     @InjectMocks CardCreationTransactionServiceImpl ledger;
     Wallet wallet;
     CreateCardRequest request;
@@ -48,6 +49,13 @@ class CardCreationLedgerTest {
     private void member() {
         when(users.findById(1L)).thenReturn(Optional.of(User.builder().id(1L)
                 .cardOpenLimit(10).build()));
+    }
+    @Test void notOnboardedUserCannotReserveMoney() {
+        doThrow(new IllegalStateException("not eligible")).when(onboarding).requireCardEligibility(1L);
+        assertThrows(IllegalStateException.class,
+                () -> ledger.reserve(request, 1L, "USDT", "member@example.com", 2));
+        assertEquals(new BigDecimal("51"), wallet.getAvailableBalance());
+        verify(orders, never()).saveAndFlush(any());
     }
     @Test void fiftyRequiresFiftyOne() {
         wallet.setAvailableBalance(new BigDecimal("50"));
