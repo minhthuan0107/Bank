@@ -63,8 +63,8 @@ public class DepositOrder extends BaseEntity {
             String orderNo,
             Stablecoin currency,
             String network,
-            String address,
-            String sourceAddress,
+            String destinationAddress, // Ours: receives the funds.
+            String sourceAddress,      // The user's wallet that sends them.
             BigDecimal amount,
             BigDecimal fee,
             BigDecimal expectedAmount
@@ -75,7 +75,7 @@ public class DepositOrder extends BaseEntity {
         order.setOrderNo(orderNo);
         order.setCurrency(currency);
         order.setNetwork(network);
-        order.setDestinationAddress(address);
+        order.setDestinationAddress(destinationAddress);
         order.setSourceAddress(sourceAddress);
         order.setAmount(amount);
         order.setFee(fee);
