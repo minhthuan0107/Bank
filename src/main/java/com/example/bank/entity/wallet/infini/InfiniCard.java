@@ -70,6 +70,10 @@ public class InfiniCard extends BaseEntity {
     @Column(name = "status", nullable = false, length = 20)
     private CardStatus status;
 
+    // Last time the transactions were synced (or a sync was attempted).
+    @Column(name = "synced_at")
+    private java.time.Instant syncedAt;
+
     // Set only while the card is BLOCKED.
     @Enumerated(EnumType.STRING)
     @Column(name = "locked_by", length = 10)

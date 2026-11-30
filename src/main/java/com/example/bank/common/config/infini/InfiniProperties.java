@@ -18,6 +18,8 @@ public class InfiniProperties {
     // No default: set INFINI_APPLICANT_EMAIL (an Infini organization member email).
     private String applicantEmail;
     private Integer productId = 2;
+    // Applies the card balance reported by Infini to cards and wallets (spending, refunds). Changes money.
+    private boolean balanceSyncEnabled = false;
     // HMAC key for webhook signatures (Infini Developer > Webhook Settings). Empty: webhooks are rejected.
     private String webhookSecret;
 }

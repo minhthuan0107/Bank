@@ -32,20 +32,20 @@ class InfiniCardServiceTest {
         InfiniCard card = InfiniCard.builder().id(9L).userId(1L).name("Infini")
                 .last4("1234").productId(2).remainingAmount(new BigDecimal("10"))
                 .status(CardStatus.ACTIVE).currency("USD").build();
-        when(cards.findByUserId(eq(1L), any(Pageable.class)))
+        when(cards.search(eq(1L), isNull(), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(card)));
 
-        var result = service.getCards(1L, 0);
+        var result = service.getCards(1L, " ", null, null, null, null, 0);
 
         assertEquals(1, result.getItems().size());
         assertEquals("INFINI", result.getItems().get(0).getProvider());
         assertEquals("**** **** **** 1234", result.getItems().get(0).getMaskedCard());
-        verify(cards).findByUserId(eq(1L), any(Pageable.class));
+        verify(cards).search(eq(1L), isNull(), isNull(), isNull(), isNull(), isNull(), any(Pageable.class));
     }
 
     @Test void emptyPageKeepsTotalCount() {
-        when(cards.findByUserId(eq(1L), any(Pageable.class)))
+        when(cards.search(eq(1L), isNull(), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), PageRequest.of(3, 10), 20));
-        assertEquals(20, service.getCards(1L, 3).getTotalSize());
+        assertEquals(20, service.getCards(1L, null, null, null, null, null, 3).getTotalSize());
     }
 }

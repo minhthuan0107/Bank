@@ -25,6 +25,51 @@ public interface InfiniCardRepository extends JpaRepository<InfiniCard, Long> {
     java.util.List<Long> findIdsByUserIdAndLockedBy(@Param("userId") Long userId, @Param("status") CardStatus status,
                                                     @Param("lockedBy") CardLockedBy lockedBy);
 
+    Optional<InfiniCard> findByInfiniCardId(String infiniCardId);
+
+    // Cards not synced since "before", oldest first (never synced first).
+    @Query("select c.id from InfiniCard c where c.status in ('ACTIVE', 'BLOCKED') " +
+           "and (c.syncedAt is null or c.syncedAt < :before) order by c.syncedAt asc nulls first")
+    java.util.List<Long> findIdsToSync(@Param("before") java.time.Instant before, Pageable pageable);
+
+    @Query("select c.id from InfiniCard c where c.userId = :userId and c.status in ('ACTIVE', 'BLOCKED') " +
+           "and (c.syncedAt is null or c.syncedAt < :before) order by c.syncedAt asc nulls first")
+    java.util.List<Long> findUserIdsToSync(@Param("userId") Long userId, @Param("before") java.time.Instant before,
+                                           Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update InfiniCard c set c.syncedAt = :now where c.id = :id")
+    void markSynced(@Param("id") Long id, @Param("now") java.time.Instant now);
+
+    // Owner search. cardNumber matches the last four digits.
+    @Query("""
+        SELECT c
+        FROM InfiniCard c
+        WHERE c.userId = :userId
+          AND (:cardNumber IS NULL OR c.last4 LIKE CONCAT('%', :cardNumber, '%'))
+          AND (:cardName IS NULL OR LOWER(c.name) LIKE LOWER(CONCAT('%', :cardName, '%')))
+          AND (:status IS NULL OR c.status = :status)
+          AND (:fromTime IS NULL OR c.createdAt >= :fromTime)
+          AND (:toTime IS NULL OR c.createdAt <= :toTime)
+        """)
+    Page<InfiniCard> search(@Param("userId") Long userId,
+                            @Param("cardNumber") String cardNumber,
+                            @Param("cardName") String cardName,
+                            @Param("status") CardStatus status,
+                            @Param("fromTime") java.time.Instant fromTime,
+                            @Param("toTime") java.time.Instant toTime,
+                            Pageable pageable);
+
+    @Query("""
+            SELECT
+            COALESCE(SUM(CASE WHEN c.status = 'ACTIVE' THEN c.remainingAmount ELSE 0 END), 0) as totalBalance,
+            COALESCE(SUM(CASE WHEN c.status = 'ACTIVE' THEN 1 ELSE 0 END), 0) as activeCount,
+            COALESCE(SUM(CASE WHEN c.status = 'BLOCKED' THEN 1 ELSE 0 END), 0) as blockedCount
+            FROM InfiniCard c
+            WHERE c.userId = :userId
+            """)
+    com.example.bank.repository.projection.CardDashboardProjection getDashboard(@Param("userId") Long userId);
+
     // Admin search across all users. cardNumber matches the last four digits.
     @Query("""
         SELECT c

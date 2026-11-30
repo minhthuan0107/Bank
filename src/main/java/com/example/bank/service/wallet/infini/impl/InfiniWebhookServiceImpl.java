@@ -12,6 +12,8 @@ import com.example.bank.service.wallet.infini.CardCreationService;
 import com.example.bank.service.wallet.infini.CardCreationTransactionService;
 import com.example.bank.service.wallet.infini.InfiniFundingTransactionService;
 import com.example.bank.service.wallet.infini.InfiniWebhookService;
+import com.example.bank.repository.wallet.infini.InfiniCardRepository;
+import com.example.bank.service.wallet.infini.InfiniTransactionSyncService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +60,8 @@ public class InfiniWebhookServiceImpl implements InfiniWebhookService {
     private final CardCreationOrderRepository creationOrders;
     private final CardCreationTransactionService creationLedger;
     private final CardCreationService creationService;
+    private final InfiniCardRepository cards;
+    private final InfiniTransactionSyncService transactionSync;
 
     @Override
     public void receive(String timestamp, String eventId, String signatureVersion, String signature, byte[] rawBody) {
@@ -163,7 +167,7 @@ public class InfiniWebhookServiceImpl implements InfiniWebhookService {
             case "redeem" -> InfiniFundingOrder.REDEEM;
             default -> null; // Spending, refunds etc. are not handled yet.
         };
-        if (type == null) return IGNORED;
+        if (type == null) return syncCard(data); // Spending, refunds, reversals, clearing.
         String status = data.path("status").asText();
         String txId = data.path("transaction_id").asText("");
         String providerCardId = cardId(data);
@@ -185,6 +189,23 @@ public class InfiniWebhookServiceImpl implements InfiniWebhookService {
             return IGNORED;
         }
         fundingLedger.resolveFromProvider(candidates.get(0).getRequestId(), txId, "completed".equals(status));
+        return PROCESSED;
+    }
+
+    // The event is only a signal: transactions and balance are read from Infini.
+    private String syncCard(JsonNode data) {
+        String providerCardId = cardId(data);
+        if (providerCardId.isBlank()) return IGNORED;
+        var card = cards.findByInfiniCardId(providerCardId).orElse(null);
+        if (card == null) return IGNORED;
+        try {
+            transactionSync.syncCard(card.getId());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted", e);
+        } catch (Exception e) {
+            throw new IllegalStateException("Card sync failed", e); // Retried by the scheduler.
+        }
         return PROCESSED;
     }
 

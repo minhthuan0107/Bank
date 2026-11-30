@@ -140,6 +140,12 @@ public class InfiniCardClient {
         }
     }
 
+    /** One page (100 items) of GET /v2/cards/transactions. */
+    public JsonNode transactions(String providerCardId, int page) throws Exception {
+        return send("GET", "/v2/cards/transactions?id=" + URLEncoder.encode(providerCardId, StandardCharsets.UTF_8)
+                + "&page=" + page + "&page_size=100", new byte[0], STATUS_TIMEOUT);
+    }
+
     /** Cards whose alias equals the given value (GET /v2/cards/list). */
     public List<JsonNode> findByAlias(String alias) throws Exception {
         List<JsonNode> matches = new ArrayList<>();
