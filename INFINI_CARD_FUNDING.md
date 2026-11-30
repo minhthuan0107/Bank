@@ -105,3 +105,15 @@ Cấu hình trên Infini: Developer → Webhook Settings, URL HTTPS công khai t
 
 - [Card API Infini](https://developer.infini.money/docs/en/card-api)
 - [Webhook Infini](https://developer.infini.money/docs/en/7-webhook)
+
+## Admin xử lý lệnh REVIEW_REQUIRED
+
+| Request | Mô tả |
+| --- | --- |
+| `GET {api.prefix}/admin/infini-orders/review` | Lệnh tạo thẻ và nạp/rút đang chờ xử lý |
+| `GET .../review/{CREATION,FUNDING}/{requestId}/check` | Hỏi Infini trạng thái hiện tại (chỉ đọc) |
+| `POST .../review/{kind}/{requestId}/resolve` | `decision` (`COMPLETED`/`FAILED`), `note`, `provider_tx_id` (bắt buộc khi hoàn tất nạp/rút) |
+
+- Tạo thẻ: chỉ hoàn tiền khi Infini không có thẻ (và đã gửi quá 60 phút) hoặc thẻ đã `deleted`; không đọc được Infini thì từ chối. Hoàn tất cần thẻ `active`, USD, số dư không vượt số đặt; phần thiếu tính là đã tiêu.
+- Nạp/rút: backend **không tự kiểm chứng được** giao dịch, admin phải đối chiếu trên dashboard Infini trước khi quyết định.
+- Mỗi quyết định được lưu ở `infini_order_resolutions` (Flyway V19).

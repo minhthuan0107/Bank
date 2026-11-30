@@ -22,6 +22,8 @@ public interface CardCreationOrderRepository extends JpaRepository<CardCreationO
 
     boolean existsByUserIdAndStatusIn(Long userId, Collection<String> statuses);
 
+    java.util.List<CardCreationOrder> findTop100ByStatusOrderByCreatedAtAsc(String status);
+
     // Reserved but the apply request was never sent.
     @Query("select o.requestId from CardCreationOrder o where o.status = 'PENDING' " +
            "and o.providerCardId is null and o.applyStartedAt is null and o.createdAt < :before order by o.createdAt")

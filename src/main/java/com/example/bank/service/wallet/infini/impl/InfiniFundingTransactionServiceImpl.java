@@ -1,5 +1,7 @@
 package com.example.bank.service.wallet.infini.impl;
 
+import com.example.bank.entity.wallet.infini.InfiniOrderResolution;
+import com.example.bank.repository.wallet.infini.InfiniOrderResolutionRepository;
 import com.example.bank.common.constants.MessageKeys;
 import com.example.bank.common.exception.wallet.WalletException;
 import com.example.bank.dto.request.wallet.infini.InfiniFundingRequest;
@@ -43,6 +45,7 @@ public class InfiniFundingTransactionServiceImpl implements InfiniFundingTransac
     private final InfiniFundingOrderRepository orders;
     private final WalletRepository wallets;
     private final InfiniCardRepository cards;
+    private final InfiniOrderResolutionRepository resolutions;
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -178,6 +181,25 @@ public class InfiniFundingTransactionServiceImpl implements InfiniFundingTransac
         } else {
             release(order, "PROVIDER_FAILED");
         }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void resolveByAdmin(String id, InfiniOrderResolution resolution) {
+        InfiniFundingOrder order = locked(id);
+        if (!REVIEW_REQUIRED.equals(order.getStatus()) || order.getProviderTxId() != null) {
+            throw new WalletException(MessageKeys.INFINI_REVIEW_NOT_PENDING, HttpStatus.CONFLICT);
+        }
+        resolution.setPreviousReason(order.getReviewReason());
+        if (InfiniOrderResolution.COMPLETED.equals(resolution.getDecision())) {
+            if (orders.findByProviderTxId(resolution.getProviderTxId()).isPresent()) {
+                throw new WalletException(MessageKeys.INFINI_REVIEW_TX_USED, HttpStatus.CONFLICT);
+            }
+            settle(order, resolution.getProviderTxId());
+        } else {
+            release(order, "ADMIN_RELEASED");
+        }
+        resolutions.save(resolution);
     }
 
     @Override

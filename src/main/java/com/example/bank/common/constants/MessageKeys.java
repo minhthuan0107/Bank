@@ -55,6 +55,13 @@ public class MessageKeys {
     public static final String LOGIN_OTP_TOO_MANY_ATTEMPTS = "auth.otp.too_many_attempts";
     public static final String CARD_CREATION_ADDRESS_REQUIRED = "card.creation.address_required";
     public static final String CARD_CREATION_DEPOSIT_REQUIRED = "card.creation.deposit_required";
+    public static final String INFINI_REVIEW_NOT_PENDING = "infini.review.not_pending";
+    public static final String INFINI_REVIEW_DECISION_INVALID = "infini.review.decision_invalid";
+    public static final String INFINI_REVIEW_NOTE_REQUIRED = "infini.review.note_required";
+    public static final String INFINI_REVIEW_TX_REQUIRED = "infini.review.tx_required";
+    public static final String INFINI_REVIEW_TX_USED = "infini.review.tx_used";
+    public static final String INFINI_REVIEW_CARD_EXISTS = "infini.review.card_exists";
+    public static final String INFINI_REVIEW_NOT_COMPLETABLE = "infini.review.not_completable";
     public static final String EMAIL_ALREADY_EXISTS = "auth.email.already_exists";
 
     // ===== CURRENCY =====

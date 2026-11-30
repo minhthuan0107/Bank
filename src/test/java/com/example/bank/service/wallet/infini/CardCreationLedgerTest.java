@@ -30,6 +30,7 @@ class CardCreationLedgerTest {
     @Mock CardRepository legacyCards;
     @Mock InfiniCardRepository infiniCards;
     @Mock com.example.bank.service.wallet.user.WalletOnboardingService onboarding;
+    @Mock com.example.bank.repository.wallet.infini.InfiniOrderResolutionRepository resolutions;
     @InjectMocks CardCreationTransactionServiceImpl ledger;
     Wallet wallet;
     CreateCardRequest request;
@@ -49,6 +50,44 @@ class CardCreationLedgerTest {
     private void member() {
         when(users.findById(1L)).thenReturn(Optional.of(User.builder().id(1L)
                 .cardOpenLimit(10).build()));
+    }
+    private com.example.bank.entity.wallet.infini.CardCreationOrder heldOrder() {
+        member();
+        var order = ledger.reserve(request, 1L, "USDT", "member@example.com", 2).order();
+        order.setStatus("REVIEW_REQUIRED");
+        when(orders.findForUpdate(order.getRequestId())).thenReturn(Optional.of(order));
+        return order;
+    }
+    private com.fasterxml.jackson.databind.JsonNode card(String balance) throws Exception {
+        return new ObjectMapper().readTree("{\"id\":\"infini-1\",\"status\":\"active\",\"currency\":\"USD\","
+                + "\"mask\":\"4111******1234\",\"available_balance\":\"" + balance + "\"}");
+    }
+    @Test void adminCompletionBooksTheRealBalance() throws Exception {
+        var order = heldOrder();
+        ledger.completeByAdmin(order.getRequestId(), card("45"),
+                new com.example.bank.entity.wallet.infini.InfiniOrderResolution());
+        // 51 held: 1 fee and 5 already spent leave the wallet, 45 stay on the card.
+        assertEquals(0, wallet.getTotalBalance().compareTo(new BigDecimal("45")));
+        assertEquals(0, wallet.getAllocatedBalance().compareTo(new BigDecimal("45")));
+        assertEquals(0, wallet.getFrozenBalance().signum());
+        assertEquals(0, wallet.getAvailableBalance().signum());
+        assertEquals("SUCCEEDED", order.getStatus());
+        verify(resolutions).save(any());
+    }
+    @Test void adminCannotBookMoreThanWasOrdered() throws Exception {
+        var order = heldOrder();
+        assertThrows(RuntimeException.class, () -> ledger.completeByAdmin(order.getRequestId(), card("60"),
+                new com.example.bank.entity.wallet.infini.InfiniOrderResolution()));
+        assertEquals(0, wallet.getFrozenBalance().compareTo(new BigDecimal("51")));
+        verify(resolutions, never()).save(any());
+    }
+    @Test void adminReleaseReturnsTheHoldOnlyOnce() {
+        var order = heldOrder();
+        var decision = new com.example.bank.entity.wallet.infini.InfiniOrderResolution();
+        ledger.failByAdmin(order.getRequestId(), decision);
+        assertThrows(RuntimeException.class, () -> ledger.failByAdmin(order.getRequestId(), decision));
+        assertEquals(0, wallet.getAvailableBalance().compareTo(new BigDecimal("51")));
+        assertEquals(0, wallet.getFrozenBalance().signum());
     }
     @Test void notOnboardedUserCannotReserveMoney() {
         doThrow(new IllegalStateException("not eligible")).when(onboarding).requireCardEligibility(1L);

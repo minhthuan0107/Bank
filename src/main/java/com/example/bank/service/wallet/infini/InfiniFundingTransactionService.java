@@ -1,5 +1,6 @@
 package com.example.bank.service.wallet.infini;
 
+import com.example.bank.entity.wallet.infini.InfiniOrderResolution;
 import com.example.bank.dto.request.wallet.infini.InfiniFundingRequest;
 import com.example.bank.entity.wallet.infini.InfiniFundingOrder;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -42,6 +43,12 @@ public interface InfiniFundingTransactionService {
 
     /** Infini reported the final result of a sent order whose result was unknown. */
     void resolveFromProvider(String requestId, String providerTxId, boolean completed);
+
+    /**
+     * An admin decides an order held for review, after checking Infini. Settles it (completed) or
+     * releases any hold, and stores the audit row in the same transaction.
+     */
+    void resolveByAdmin(String requestId, InfiniOrderResolution resolution);
 
     /** Infini reported a failure for an order already settled as succeeded. Flags it, moves no money. */
     void flagProviderFailure(String requestId);

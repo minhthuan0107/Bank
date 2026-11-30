@@ -49,6 +49,8 @@ public interface InfiniFundingOrderRepository extends JpaRepository<InfiniFundin
             @Param("toTime") Instant toTime,
             Pageable pageable);
 
+    List<InfiniFundingOrder> findTop100ByStatusOrderByCreatedAtAsc(String status);
+
     boolean existsByCardIdAndStatusIn(Long cardId, Collection<String> statuses);
 
     boolean existsByCardIdAndUpdatedAtGreaterThanEqual(Long cardId, Instant time);
