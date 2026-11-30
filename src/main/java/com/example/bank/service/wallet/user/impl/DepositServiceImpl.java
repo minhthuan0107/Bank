@@ -289,7 +289,8 @@ public class DepositServiceImpl implements DepositService {
                         order.getAmount(),
                         order.getFee(),
                         order.getExpectedAmount(),
-                        order.getSourceAddress()
+                        order.getSourceAddress(),
+                        order.getDestinationAddress()
                 )
         );
 

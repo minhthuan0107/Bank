@@ -13,6 +13,7 @@ public record DepositOrderCreatedEvent(
         BigDecimal amount,
         BigDecimal fee,
         BigDecimal expectedAmount,
-        String depositAddress
+        String sourceAddress,
+        String destinationAddress
 ) {
 }

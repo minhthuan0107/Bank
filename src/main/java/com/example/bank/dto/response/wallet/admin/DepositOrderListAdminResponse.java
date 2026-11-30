@@ -34,8 +34,13 @@ public class DepositOrderListAdminResponse {
     @JsonProperty("expected_amount")
     private BigDecimal expectedAmount;
 
-    @JsonProperty("deposit_address")
-    private String depositAddress;
+    // Where the user sends from.
+    @JsonProperty("source_address")
+    private String sourceAddress;
+
+    // Our address that must receive the funds.
+    @JsonProperty("destination_address")
+    private String destinationAddress;
 
     private DepositOrderStatus status;
 
@@ -62,7 +67,8 @@ public class DepositOrderListAdminResponse {
                 .amount(order.getAmount())
                 .fee(order.getFee())
                 .expectedAmount(order.getExpectedAmount())
-                .depositAddress(order.getSourceAddress())
+                .sourceAddress(order.getSourceAddress())
+                .destinationAddress(order.getDestinationAddress())
                 .status(order.getStatus())
                 .adminNote(order.getAdminNote())
                 .imageUrls(imageUrls)
