@@ -1,5 +1,6 @@
 package com.example.bank.service.wallet.infini;
 
+import com.example.bank.entity.wallet.infini.InfiniOrderResolution;
 import com.example.bank.dto.request.wallet.infini.CreateCardRequest;
 import com.example.bank.entity.wallet.infini.CardCreationOrder;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -36,4 +37,13 @@ public interface CardCreationTransactionService {
     void statusUnavailable(String requestId);
 
     void synchronize(String requestId, JsonNode snapshot);
+
+    /**
+     * An admin completes an order held for review, using the card Infini reports. The card is booked
+     * with its real balance, which must not exceed the ordered amount; the difference counts as spent.
+     */
+    void completeByAdmin(String requestId, JsonNode snapshot, InfiniOrderResolution resolution);
+
+    /** An admin releases the held amount. The caller must have verified that no card exists. */
+    void failByAdmin(String requestId, InfiniOrderResolution resolution);
 }

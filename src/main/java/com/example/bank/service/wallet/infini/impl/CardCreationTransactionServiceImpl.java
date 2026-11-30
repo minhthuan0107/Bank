@@ -1,5 +1,7 @@
 package com.example.bank.service.wallet.infini.impl;
 
+import com.example.bank.entity.wallet.infini.InfiniOrderResolution;
+import com.example.bank.repository.wallet.infini.InfiniOrderResolutionRepository;
 import com.example.bank.common.constants.MessageKeys;
 import com.example.bank.common.exception.wallet.WalletException;
 import com.example.bank.dto.request.wallet.infini.CreateCardRequest;
@@ -36,6 +38,7 @@ public class CardCreationTransactionServiceImpl implements CardCreationTransacti
     private final CardRepository legacyCards;
     private final InfiniCardRepository infiniCards;
     private final WalletOnboardingService onboarding;
+    private final InfiniOrderResolutionRepository resolutions;
 
     private static final Duration PROVIDER_TIMEOUT = Duration.ofMinutes(30);
     // Release a missing card only long after the apply request was sent.
@@ -254,6 +257,48 @@ public class CardCreationTransactionServiceImpl implements CardCreationTransacti
             order.setReviewReason("INITIAL_BALANCE_MISMATCH");
             return;
         }
+        settle(order, snapshot, order.getAmount());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void completeByAdmin(String id, JsonNode snapshot, InfiniOrderResolution resolution) {
+        CardCreationOrder order = reviewable(id);
+        String providerId = snapshot.path("id").asText("");
+        BigDecimal balance = decimal(snapshot, "available_balance");
+        if (providerId.isBlank() || providerId.length() > 100 ||
+                order.getProviderCardId() != null && !order.getProviderCardId().equals(providerId) ||
+                !"active".equalsIgnoreCase(snapshot.path("status").asText()) ||
+                !"USD".equals(snapshot.path("currency").asText()) ||
+                balance == null || balance.signum() < 0 || balance.compareTo(order.getAmount()) > 0) {
+            throw new WalletException(MessageKeys.INFINI_REVIEW_NOT_COMPLETABLE, HttpStatus.CONFLICT);
+        }
+        resolution.setPreviousReason(order.getReviewReason());
+        order.setProviderCardId(providerId);
+        settle(order, snapshot, balance);
+        resolutions.save(resolution);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void failByAdmin(String id, InfiniOrderResolution resolution) {
+        CardCreationOrder order = reviewable(id);
+        resolution.setPreviousReason(order.getReviewReason());
+        release(order, "ADMIN_RELEASED");
+        resolutions.save(resolution);
+    }
+
+    private CardCreationOrder reviewable(String id) {
+        CardCreationOrder order = locked(id);
+        if (!"REVIEW_REQUIRED".equals(order.getStatus())) {
+            throw new WalletException(MessageKeys.INFINI_REVIEW_NOT_PENDING, HttpStatus.CONFLICT);
+        }
+        return order;
+    }
+
+    // Creates the card and moves the held money. "balance" is what the card really holds.
+    private void settle(CardCreationOrder order, JsonNode snapshot, BigDecimal balance) {
+        BigDecimal spent = order.getAmount().subtract(balance);
         Wallet wallet = wallet(order);
         InfiniCard card = InfiniCard.builder()
                 .userId(order.getUserId())
@@ -261,16 +306,16 @@ public class CardCreationTransactionServiceImpl implements CardCreationTransacti
                 .tokenType(order.getTokenType()).creationFee(order.getFee())
                 .holderName(order.getHolderName()).holderEmail(order.getApplicantEmail())
                 .name(order.getName()).note(order.getNote()).currency("USD")
-                .initialAmount(order.getAmount()).remainingAmount(order.getAmount())
-                .spentAmount(BigDecimal.ZERO).lockedAmount(BigDecimal.ZERO)
+                .initialAmount(order.getAmount()).remainingAmount(balance)
+                .spentAmount(spent).lockedAmount(BigDecimal.ZERO)
                 .status(CardStatus.ACTIVE).build();
         String mask = snapshot.path("mask").asText("");
         if (mask.length() >= 4) card.setLast4(mask.substring(mask.length() - 4));
         // Do not invent a BIN/product mapping or store PAN/CVV.
         infiniCards.saveAndFlush(card);
         wallet.setFrozenBalance(wallet.getFrozenBalance().subtract(order.getTotalDebit()));
-        wallet.setAllocatedBalance(wallet.getAllocatedBalance().add(order.getAmount()));
-        wallet.setTotalBalance(wallet.getTotalBalance().subtract(order.getFee()));
+        wallet.setAllocatedBalance(wallet.getAllocatedBalance().add(balance));
+        wallet.setTotalBalance(wallet.getTotalBalance().subtract(order.getFee()).subtract(spent));
         order.setCardId(card.getId());
         order.setStatus("SUCCEEDED");
         order.setReviewReason(null);

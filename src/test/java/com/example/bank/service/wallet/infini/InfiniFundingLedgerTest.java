@@ -35,6 +35,7 @@ class InfiniFundingLedgerTest {
     @Mock InfiniFundingOrderRepository orders;
     @Mock WalletRepository wallets;
     @Mock InfiniCardRepository cards;
+    @Mock com.example.bank.repository.wallet.infini.InfiniOrderResolutionRepository resolutions;
     @InjectMocks InfiniFundingTransactionServiceImpl ledger;
 
     Wallet wallet;

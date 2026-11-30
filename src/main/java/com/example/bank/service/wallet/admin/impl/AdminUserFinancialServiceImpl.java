@@ -10,7 +10,7 @@ import com.example.bank.repository.projection.AdminCardTransactionStatisticsProj
 import com.example.bank.repository.projection.AdminDepositStatisticsProjection;
 import com.example.bank.repository.projection.AdminWithdrawStatisticsProjection;
 import com.example.bank.repository.user.UserRepository;
-import com.example.bank.repository.wallet.CardTransactionRepository;
+import com.example.bank.repository.wallet.infini.InfiniCardTransactionRepository;
 import com.example.bank.repository.wallet.DepositOrderRepository;
 import com.example.bank.repository.wallet.WithdrawOrderRepository;
 import com.example.bank.service.wallet.admin.AdminUserFinancialService;
@@ -29,7 +29,7 @@ public class AdminUserFinancialServiceImpl implements AdminUserFinancialService 
     private final UserRepository userRepository;
     private final DepositOrderRepository depositOrderRepository;
     private final WithdrawOrderRepository withdrawOrderRepository;
-    private final CardTransactionRepository cardTransactionRepository;
+    private final InfiniCardTransactionRepository cardTransactionRepository;
 
     @Override
     @Transactional(readOnly = true)
