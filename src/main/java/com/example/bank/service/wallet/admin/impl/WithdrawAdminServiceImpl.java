@@ -67,6 +67,8 @@ public class WithdrawAdminServiceImpl implements WithdrawAdminService {
             );
         }
 
+        order.setAdminNote(request.getAdminNote());
+
         if (newStatus == WithdrawOrderStatus.SUCCESS) {
             order.markSuccess();
         } else {
@@ -82,7 +84,6 @@ public class WithdrawAdminServiceImpl implements WithdrawAdminService {
                     wallet.getTotalBalance().add(order.getAmount())
             );
             walletRepository.save(wallet);
-            order.setAdminNote(request.getAdminNote());
             order.markFailed();
         }
         withdrawOrderRepository.save(order);

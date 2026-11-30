@@ -37,10 +37,13 @@ public class DepositOrderListResponse {
     @JsonProperty("admin_note")
     private String adminNote;
 
+    @JsonProperty("has_proof")
+    private boolean hasProof;
+
     @JsonProperty("created_at")
     private Instant createAt;
 
-    public static DepositOrderListResponse from(DepositOrder order) {
+    public static DepositOrderListResponse from(DepositOrder order, boolean hasProof) {
         return DepositOrderListResponse.builder()
                 .orderNo(order.getOrderNo())
                 .currency(order.getCurrency())
@@ -51,6 +54,7 @@ public class DepositOrderListResponse {
                 .status(order.getStatus().name())
                 .adminNote(order.getAdminNote())
                 .createAt(order.getCreatedAt())
+                .hasProof(hasProof)
                 .build();
     }
 }

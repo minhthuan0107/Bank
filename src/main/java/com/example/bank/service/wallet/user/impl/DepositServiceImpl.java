@@ -60,8 +60,7 @@ public class DepositServiceImpl implements DepositService {
     private static final int MAX_IMAGES = 5;
     private static final List<String> ALLOWED_TYPES = List.of(
             "image/jpeg",
-            "image/png",
-            "image/webp"
+            "image/png"
     );
     private final ApplicationEventPublisher applicationEventPublisher;
     private final WalletExternalAddressRepository walletExternalAddressRepository;
@@ -454,11 +453,7 @@ public class DepositServiceImpl implements DepositService {
         Page<DepositOrder> orders =
                 depositOrderRepository.findByUserId(userId, pageable);
 
-        List<DepositOrderListResponse> items =
-                orders.getContent()
-                        .stream()
-                        .map(DepositOrderListResponse::from)
-                        .toList();
+        List<DepositOrderListResponse> items = toItems(orders.getContent());
 
         return DepositOrderPageResponse.builder()
                 .items(items)
@@ -505,10 +500,7 @@ public class DepositServiceImpl implements DepositService {
                 pageable
         );
 
-        List<DepositOrderListResponse> items = result.getContent()
-                .stream()
-                .map(DepositOrderListResponse::from)
-                .toList();
+        List<DepositOrderListResponse> items = toItems(result.getContent());
 
         return DepositOrderPageResponse.builder()
                 .items(items)
@@ -517,6 +509,18 @@ public class DepositServiceImpl implements DepositService {
                 .totalSize(result.getTotalElements())
                 .hasNext(result.hasNext())
                 .build();
+    }
+
+    // Tells the client which orders still have no payment proof.
+    private List<DepositOrderListResponse> toItems(List<DepositOrder> orders) {
+        List<Long> ids = orders.stream().map(DepositOrder::getId).toList();
+        java.util.Set<Long> withProof = ids.isEmpty() ? java.util.Set.of() : depositOrderImageRepository
+                .findByDepositOrderIds(ids).stream()
+                .map(DepositOrderImage::getDepositOrderId)
+                .collect(java.util.stream.Collectors.toSet());
+        return orders.stream()
+                .map(order -> DepositOrderListResponse.from(order, withProof.contains(order.getId())))
+                .toList();
     }
 
     private String normalize(String val) {

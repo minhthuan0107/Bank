@@ -38,6 +38,12 @@ spring:
         format_sql: true
         dialect: org.hibernate.dialect.MySQL8Dialect
 
+  # Deposit proofs: up to 5 images of 5MB (Spring's default is only 1MB per file).
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 26MB
+
   # Separate threads so a slow Infini call cannot delay the other scheduled jobs.
   task:
     scheduling:

@@ -218,6 +218,14 @@ public class GlobalExceptionHandler {
      *
      * Có thể kèm retryAfter để client biết thời gian chờ tiếp theo.
      */
+    // Rejected by the servlet container before reaching a controller.
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<?> handleUploadTooLarge() {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of(
+                "status", HttpStatus.PAYLOAD_TOO_LARGE.value(),
+                "message", i18n.getLocalizedMessage(MessageKeys.FILE_TOO_LARGE)));
+    }
+
     @ExceptionHandler(OtpException.class)
     public ResponseEntity<?> handleOtp(OtpException ex) {
         String message = (ex.getRetryAfter() == null)
