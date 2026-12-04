@@ -25,15 +25,13 @@ public class WalletOnboardingServiceImpl implements WalletOnboardingService {
         boolean address = hasAddress(userId);
         boolean completed = hasApprovedDeposit(userId);
         boolean pending = !completed && deposits.existsByUserIdAndStatus(userId, DepositOrderStatus.PENDING);
-        return new WalletOnboardingResponse(address, completed, pending, address && completed);
+        // The wallet address is only needed to withdraw, so it does not gate a card.
+        return new WalletOnboardingResponse(address, completed, pending, completed);
     }
 
     @Override
     @Transactional(readOnly = true)
     public void requireCardEligibility(Long userId) {
-        if (!hasAddress(userId)) {
-            throw new WalletException(MessageKeys.CARD_CREATION_ADDRESS_REQUIRED, HttpStatus.BAD_REQUEST);
-        }
         if (!hasApprovedDeposit(userId)) {
             throw new WalletException(MessageKeys.CARD_CREATION_DEPOSIT_REQUIRED, HttpStatus.BAD_REQUEST);
         }

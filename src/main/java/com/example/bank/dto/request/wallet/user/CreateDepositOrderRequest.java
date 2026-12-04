@@ -1,6 +1,7 @@
 package com.example.bank.dto.request.wallet.user;
 
 import com.example.bank.common.constants.MessageKeys;
+import com.example.bank.enums.wallet.CryptoNetwork;
 import com.example.bank.enums.wallet.Stablecoin;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.DecimalMin;
@@ -22,4 +23,10 @@ public class CreateDepositOrderRequest {
             message = "{" + MessageKeys.VALIDATION_DEPOSIT_AMOUNT_MIN + "}"
     )
     private BigDecimal amount;
+
+    @NotNull(message = "{" + MessageKeys.VALIDATION_DEPOSIT_CURRENCY_REQUIRED + "}")
+    private Stablecoin currency;
+
+    @NotNull(message = "{" + MessageKeys.VALIDATION_DEPOSIT_NETWORK_REQUIRED + "}")
+    private CryptoNetwork network;
 }

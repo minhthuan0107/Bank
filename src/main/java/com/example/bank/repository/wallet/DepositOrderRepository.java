@@ -33,7 +33,7 @@ public interface DepositOrderRepository extends JpaRepository<DepositOrder, Long
         FROM DepositOrder d
         WHERE d.userId = :userId
           AND (:orderNo IS NULL OR d.orderNo LIKE CONCAT('%', :orderNo, '%'))
-          AND (:address IS NULL OR LOWER(d.sourceAddress) LIKE LOWER(CONCAT('%', :address, '%')))
+          AND (:address IS NULL OR LOWER(d.destinationAddress) LIKE LOWER(CONCAT('%', :address, '%')))
           AND (:status IS NULL OR d.status = :status)
           AND (:fromTime IS NULL OR d.createdAt >= :fromTime)
           AND (:toTime IS NULL OR d.createdAt <= :toTime)

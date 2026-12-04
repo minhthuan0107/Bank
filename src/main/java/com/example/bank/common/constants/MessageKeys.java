@@ -408,6 +408,12 @@ public class MessageKeys {
 
     public static final String VALIDATION_DEPOSIT_AMOUNT_MIN =
             "validation.deposit.amount.min";
+    public static final String VALIDATION_DEPOSIT_CURRENCY_REQUIRED =
+            "validation.deposit.currency.required";
+    public static final String VALIDATION_DEPOSIT_NETWORK_REQUIRED =
+            "validation.deposit.network.required";
+    public static final String DEPOSIT_INVALID_NETWORK =
+            "deposit.network.invalid";
 
     public static final String WITHDRAW_ORDER_PENDING_ADMIN =
             "withdraw.order.pending-admin";
