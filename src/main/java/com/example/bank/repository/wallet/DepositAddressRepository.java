@@ -18,7 +18,7 @@ public interface DepositAddressRepository extends JpaRepository<DepositAddress, 
             String status
     );
 
-    boolean existsByNetwork(String network);
+    boolean existsByCurrencyAndNetwork(Stablecoin currency, String network);
 
     List<DepositAddress> findAllByOrderByIdAsc();
 }

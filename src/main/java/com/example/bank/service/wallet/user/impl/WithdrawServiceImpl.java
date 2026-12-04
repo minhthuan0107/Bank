@@ -204,7 +204,7 @@ public class WithdrawServiceImpl implements WithdrawService {
                         || network == CryptoNetwork.BEP20))
                         ||
                         (currency == Stablecoin.USDC
-                                && network == CryptoNetwork.BASE);
+                                && (network == CryptoNetwork.BASE || network == CryptoNetwork.BEP20));
 
         if (!validNetwork) {
             throw new WalletException(
