@@ -36,7 +36,7 @@ public class DepositAddressServiceImpl implements DepositAddressService {
         // ===== VALIDATE CURRENCY + NETWORK =====
         boolean validNetwork = switch (currency) {
             case USDT -> network.equals("TRC20") || network.equals("BEP20");
-            case USDC -> network.equals("BASE");
+            case USDC -> network.equals("BASE") || network.equals("BEP20");
             default -> false;
         };
 
@@ -47,8 +47,8 @@ public class DepositAddressServiceImpl implements DepositAddressService {
             );
         }
 
-        // ===== CHECK NETWORK ALREADY CONFIGURED =====
-        if (repository.existsByNetwork(network)) {
+        // ===== CHECK CURRENCY + NETWORK ALREADY CONFIGURED =====
+        if (repository.existsByCurrencyAndNetwork(currency, network)) {
             throw new WalletException(
                     MessageKeys.DEPOSIT_ADDRESS_ALREADY_EXISTS,
                     HttpStatus.CONFLICT

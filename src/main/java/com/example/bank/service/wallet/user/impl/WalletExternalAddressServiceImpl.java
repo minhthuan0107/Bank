@@ -71,7 +71,7 @@ public class WalletExternalAddressServiceImpl
                 (currency == Stablecoin.USDT &&
                         (network == CryptoNetwork.TRC20 || network == CryptoNetwork.BEP20))
                         ||
-                        (currency == Stablecoin.USDC && network == CryptoNetwork.BASE);
+                        (currency == Stablecoin.USDC && (network == CryptoNetwork.BASE || network == CryptoNetwork.BEP20));
 
         if (!validNetwork) {
             throw new WalletException(

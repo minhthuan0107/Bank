@@ -254,7 +254,7 @@ public class DepositServiceImpl implements DepositService {
                         || network == CryptoNetwork.BEP20))
                         ||
                         (currency == Stablecoin.USDC
-                                && network == CryptoNetwork.BASE);
+                                && (network == CryptoNetwork.BASE || network == CryptoNetwork.BEP20));
 
         if (!valid) {
             throw new WalletException(
