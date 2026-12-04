@@ -37,8 +37,7 @@ public class DepositOrder extends BaseEntity {
     @Column(name = "destination_address", nullable = false, length = 255)
     private String destinationAddress;
 
-    // Địa chỉ external wallet của user dùng để gửi tiền.
-    // Nullable tạm thời vì các DepositOrder cũ chưa có dữ liệu này.
+    // Chỉ có ở các đơn cũ: đơn mới không yêu cầu địa chỉ ví của user.
     @Column(name = "source_address", length = 255)
     private String sourceAddress;
 
@@ -64,7 +63,6 @@ public class DepositOrder extends BaseEntity {
             Stablecoin currency,
             String network,
             String destinationAddress, // Ours: receives the funds.
-            String sourceAddress,      // The user's wallet that sends them.
             BigDecimal amount,
             BigDecimal fee,
             BigDecimal expectedAmount
@@ -76,7 +74,6 @@ public class DepositOrder extends BaseEntity {
         order.setCurrency(currency);
         order.setNetwork(network);
         order.setDestinationAddress(destinationAddress);
-        order.setSourceAddress(sourceAddress);
         order.setAmount(amount);
         order.setFee(fee);
         order.setExpectedAmount(expectedAmount);

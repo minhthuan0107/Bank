@@ -62,7 +62,7 @@ public class CardCreationTransactionServiceImpl implements CardCreationTransacti
             }
             return new Reservation(old, false);
         }
-        onboarding.requireCardEligibility(userId); // Wallet address and a first approved deposit.
+        onboarding.requireCardEligibility(userId); // A first approved deposit.
         if (!"ACTIVE".equals(wallet.getStatus()) || Boolean.TRUE.equals(wallet.getIsLocked()) ||
                 wallet.getDeletedAt() != null) {
             throw error(MessageKeys.CARD_CREATION_WALLET_UNAVAILABLE);

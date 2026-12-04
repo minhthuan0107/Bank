@@ -63,7 +63,6 @@ public class DepositServiceImpl implements DepositService {
             "image/png"
     );
     private final ApplicationEventPublisher applicationEventPublisher;
-    private final WalletExternalAddressRepository walletExternalAddressRepository;
 
 
     @Override
@@ -116,32 +115,10 @@ public class DepositServiceImpl implements DepositService {
             );
         }
 
-        // ===== GET USER EXTERNAL ADDRESS =====
-        WalletExternalAddress externalAddress = walletExternalAddressRepository
-                .findByUserId(userId)
-                .orElseThrow(() -> new WalletException(
-                        MessageKeys.WALLET_EXTERNAL_ADDRESS_REQUIRED,
-                        HttpStatus.BAD_REQUEST
-                ));
-
-        Stablecoin currency = externalAddress.getCurrency();
-        CryptoNetwork network = externalAddress.getNetwork();
-
         // ===== VALIDATE CURRENCY AND NETWORK =====
-        boolean valid =
-                (currency == Stablecoin.USDT
-                        && (network == CryptoNetwork.TRC20
-                        || network == CryptoNetwork.BEP20))
-                        ||
-                        (currency == Stablecoin.USDC
-                                && network == CryptoNetwork.BASE);
-
-        if (!valid) {
-            throw new WalletException(
-                    MessageKeys.WALLET_EXTERNAL_ADDRESS_INVALID_NETWORK,
-                    HttpStatus.BAD_REQUEST
-            );
-        }
+        Stablecoin currency = request.getCurrency();
+        CryptoNetwork network = request.getNetwork();
+        validateDepositNetwork(currency, network);
 
         // ===== GET MATCHING BANK DEPOSIT ADDRESS =====
         DepositAddress depositAddress = depositAddressRepository
@@ -194,32 +171,10 @@ public class DepositServiceImpl implements DepositService {
                         HttpStatus.NOT_FOUND
                 ));
 
-        // ===== GET USER EXTERNAL ADDRESS =====
-        WalletExternalAddress externalAddress = walletExternalAddressRepository
-                .findByUserId(userId)
-                .orElseThrow(() -> new WalletException(
-                        MessageKeys.WALLET_EXTERNAL_ADDRESS_REQUIRED,
-                        HttpStatus.BAD_REQUEST
-                ));
-
-        Stablecoin currency = externalAddress.getCurrency();
-        CryptoNetwork network = externalAddress.getNetwork();
-
         // ===== VALIDATE CURRENCY AND NETWORK =====
-        boolean valid =
-                (currency == Stablecoin.USDT
-                        && (network == CryptoNetwork.TRC20
-                        || network == CryptoNetwork.BEP20))
-                        ||
-                        (currency == Stablecoin.USDC
-                                && network == CryptoNetwork.BASE);
-
-        if (!valid) {
-            throw new WalletException(
-                    MessageKeys.WALLET_EXTERNAL_ADDRESS_INVALID_NETWORK,
-                    HttpStatus.BAD_REQUEST
-            );
-        }
+        Stablecoin currency = request.getCurrency();
+        CryptoNetwork network = request.getNetwork();
+        validateDepositNetwork(currency, network);
 
         // ===== CHECK MINIMUM DEPOSIT AMOUNT =====
         if (request.getAmount().compareTo(settings.getMinDepositAmount()) < 0) {
@@ -266,9 +221,6 @@ public class DepositServiceImpl implements DepositService {
                 // Destination: địa chỉ Bank nhận tiền
                 depositAddress.getAddress(),
 
-                // Source: địa chỉ user gửi tiền
-                externalAddress.getAddress(),
-
                 request.getAmount(),
                 fee,
                 expectedAmount
@@ -288,12 +240,28 @@ public class DepositServiceImpl implements DepositService {
                         order.getAmount(),
                         order.getFee(),
                         order.getExpectedAmount(),
-                        order.getSourceAddress(),
                         order.getDestinationAddress()
                 )
         );
 
         return CreateDepositOrderResponse.from(order);
+    }
+
+    private void validateDepositNetwork(Stablecoin currency, CryptoNetwork network) {
+        boolean valid =
+                (currency == Stablecoin.USDT
+                        && (network == CryptoNetwork.TRC20
+                        || network == CryptoNetwork.BEP20))
+                        ||
+                        (currency == Stablecoin.USDC
+                                && network == CryptoNetwork.BASE);
+
+        if (!valid) {
+            throw new WalletException(
+                    MessageKeys.DEPOSIT_INVALID_NETWORK,
+                    HttpStatus.BAD_REQUEST
+            );
+        }
     }
 
     private String generateOrderNo() {

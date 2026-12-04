@@ -42,7 +42,7 @@ public class CreateDepositOrderResponse {
                 .orderNo(order.getOrderNo())
                 .currency(order.getCurrency())
                 .network(order.getNetwork())
-                .address(order.getSourceAddress())
+                .address(order.getDestinationAddress())
                 .amount(order.getAmount())
                 .fee(order.getFee().stripTrailingZeros())
                 .expectedAmount(order.getExpectedAmount().stripTrailingZeros())

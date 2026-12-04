@@ -68,7 +68,6 @@ public class ResendMailService implements MailService {
                 - Amount: %s
                 - Fee: %s
                 - Expected Amount: %s
-                - From address (user): %s
                 - Receiving address (ours): %s
 
                 Please log in to the VCC Card Ads admin dashboard to review this order.
@@ -83,7 +82,6 @@ public class ResendMailService implements MailService {
                 event.amount(),
                 event.fee(),
                 event.expectedAmount(),
-                event.sourceAddress(),
                 event.destinationAddress()
         );
 

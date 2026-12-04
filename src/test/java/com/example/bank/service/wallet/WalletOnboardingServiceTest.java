@@ -25,7 +25,7 @@ class WalletOnboardingServiceTest {
     @InjectMocks WalletOnboardingServiceImpl service;
 
     private void given(boolean address, boolean approved, boolean pending) {
-        when(addresses.findByUserId(1L)).thenReturn(
+        lenient().when(addresses.findByUserId(1L)).thenReturn(
                 address ? Optional.of(mock(WalletExternalAddress.class)) : Optional.empty());
         lenient().when(deposits.existsByUserIdAndStatus(1L, DepositOrderStatus.SUCCESS)).thenReturn(approved);
         lenient().when(deposits.existsByUserIdAndStatus(1L, DepositOrderStatus.PENDING)).thenReturn(pending);
@@ -35,10 +35,12 @@ class WalletOnboardingServiceTest {
         return assertThrows(WalletException.class, () -> service.requireCardEligibility(1L)).getMessage();
     }
 
-    @Test void addressComesFirst() {
+    @Test void approvedDepositAllowsACardWithoutAnAddress() {
         given(false, true, false);
-        assertEquals(MessageKeys.CARD_CREATION_ADDRESS_REQUIRED, refusal());
-        assertFalse(service.getStatus(1L).canApplyCard());
+        service.requireCardEligibility(1L);
+        var status = service.getStatus(1L);
+        assertFalse(status.addressConfigured());
+        assertTrue(status.canApplyCard());
     }
 
     @Test void pendingDepositIsNotEnough() {
