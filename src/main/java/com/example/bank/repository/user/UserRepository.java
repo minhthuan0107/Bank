@@ -46,6 +46,25 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<UserNameProjection> findByIdIn(Collection<Long> ids);
 
+    @Query(value = """
+            SELECT u
+            FROM User u
+            WHERE u.role.name = 'USER'
+              AND (:keyword IS NULL
+                   OR LOWER(u.username) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(u.email) LIKE LOWER(CONCAT('%', :keyword, '%')))
+              AND (:assigned IS NULL
+                   OR (:assigned = TRUE AND EXISTS (
+                        SELECT 1 FROM UserDepositAddress a WHERE a.userId = u.id))
+                   OR (:assigned = FALSE AND NOT EXISTS (
+                        SELECT 1 FROM UserDepositAddress a WHERE a.userId = u.id)))
+            """)
+    Page<User> searchUsersForDepositAddress(
+            @org.springframework.data.repository.query.Param("keyword") String keyword,
+            @org.springframework.data.repository.query.Param("assigned") Boolean assigned,
+            Pageable pageable
+    );
+
     Page<User> findByRoleName(
             String roleName,
             Pageable pageable

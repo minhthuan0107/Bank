@@ -22,4 +22,8 @@ public class DepositConfigResponse {
     @JsonProperty("max_amount")
     private BigDecimal maxAmount;
 
+    // The user's own receiving address; null until an admin enters it.
+    @JsonProperty("deposit_address")
+    private AssignedDepositAddressResponse depositAddress;
+
 }
