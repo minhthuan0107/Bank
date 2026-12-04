@@ -412,8 +412,10 @@ public class MessageKeys {
             "validation.deposit.currency.required";
     public static final String VALIDATION_DEPOSIT_NETWORK_REQUIRED =
             "validation.deposit.network.required";
-    public static final String DEPOSIT_INVALID_NETWORK =
-            "deposit.network.invalid";
+    public static final String DEPOSIT_ADDRESS_NOT_ASSIGNED =
+            "deposit.address.not-assigned";
+    public static final String USER_DEPOSIT_ADDRESS_SAVED =
+            "deposit.address.user-saved";
 
     public static final String WITHDRAW_ORDER_PENDING_ADMIN =
             "withdraw.order.pending-admin";

@@ -1,8 +1,7 @@
 package com.example.bank.dto.response.wallet.user;
 
 import com.example.bank.dto.request.wallet.user.DepositPreviewRequest;
-import com.example.bank.entity.user.User;
-import com.example.bank.entity.wallet.DepositAddress;
+import com.example.bank.entity.wallet.UserDepositAddress;
 import com.example.bank.enums.wallet.Stablecoin;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
@@ -34,13 +33,13 @@ public class DepositPreviewResponse {
     private Stablecoin currency;
 
     public static DepositPreviewResponse from(
-            DepositAddress address,
+            UserDepositAddress address,
             DepositPreviewRequest request,
             BigDecimal fee,
             BigDecimal expectedAmount
     ) {
         return DepositPreviewResponse.builder()
-                .network(address.getNetwork())
+                .network(address.getNetwork().name())
                 .address(address.getAddress())
                 .amount(request.getAmount())
                 .fee(fee.stripTrailingZeros())

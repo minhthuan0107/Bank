@@ -48,7 +48,7 @@ public class DepositServiceImpl implements DepositService {
     private final WalletSettingsRepository walletSettingsRepository;
     private final WalletRepository walletRepository;
     private final UserRepository userRepository;
-    private final DepositAddressRepository depositAddressRepository;
+    private final UserDepositAddressRepository userDepositAddressRepository;
     private final DepositOrderRepository depositOrderRepository;
     private final StringRedisTemplate stringRedisTemplate;
     private final R2Service r2Service;
@@ -89,6 +89,8 @@ public class DepositServiceImpl implements DepositService {
                 .availableBalance(wallet.getAvailableBalance())
                 .feePercent(settings.getDepositFeePercent())
                 .minAmount(settings.getMinDepositAmount())
+                .depositAddress(AssignedDepositAddressResponse.from(
+                        userDepositAddressRepository.findByUserId(userId).orElse(null)))
                 .build();
     }
 
@@ -115,22 +117,9 @@ public class DepositServiceImpl implements DepositService {
             );
         }
 
-        // ===== VALIDATE CURRENCY AND NETWORK =====
-        Stablecoin currency = request.getCurrency();
-        CryptoNetwork network = request.getNetwork();
-        validateDepositNetwork(currency, network);
 
-        // ===== GET MATCHING BANK DEPOSIT ADDRESS =====
-        DepositAddress depositAddress = depositAddressRepository
-                .findFirstByCurrencyAndNetworkAndStatus(
-                        currency,
-                        network.name(),
-                        "ACTIVE"
-                )
-                .orElseThrow(() -> new WalletException(
-                        MessageKeys.DEPOSIT_ADDRESS_NOT_FOUND,
-                        HttpStatus.NOT_FOUND
-                ));
+        // ===== GET THE USER'S OWN DEPOSIT ADDRESS =====
+        UserDepositAddress depositAddress = assignedAddress(userId);
 
         // ===== CALCULATE FEE =====
         BigDecimal fee = request.getAmount()
@@ -171,10 +160,6 @@ public class DepositServiceImpl implements DepositService {
                         HttpStatus.NOT_FOUND
                 ));
 
-        // ===== VALIDATE CURRENCY AND NETWORK =====
-        Stablecoin currency = request.getCurrency();
-        CryptoNetwork network = request.getNetwork();
-        validateDepositNetwork(currency, network);
 
         // ===== CHECK MINIMUM DEPOSIT AMOUNT =====
         if (request.getAmount().compareTo(settings.getMinDepositAmount()) < 0) {
@@ -184,17 +169,8 @@ public class DepositServiceImpl implements DepositService {
             );
         }
 
-        // ===== GET MATCHING BANK DEPOSIT ADDRESS =====
-        DepositAddress depositAddress = depositAddressRepository
-                .findFirstByCurrencyAndNetworkAndStatus(
-                        currency,
-                        network.name(),
-                        "ACTIVE"
-                )
-                .orElseThrow(() -> new WalletException(
-                        MessageKeys.DEPOSIT_ADDRESS_NOT_FOUND,
-                        HttpStatus.NOT_FOUND
-                ));
+        // ===== GET THE USER'S OWN DEPOSIT ADDRESS =====
+        UserDepositAddress depositAddress = assignedAddress(userId);
 
         // ===== CALCULATE DEPOSIT FEE =====
         BigDecimal fee = request.getAmount()
@@ -215,8 +191,8 @@ public class DepositServiceImpl implements DepositService {
         DepositOrder order = DepositOrder.create(
                 userId,
                 orderNo,
-                currency,
-                network.name(),
+                depositAddress.getCurrency(),
+                depositAddress.getNetwork().name(),
 
                 // Destination: địa chỉ Bank nhận tiền
                 depositAddress.getAddress(),
@@ -247,21 +223,13 @@ public class DepositServiceImpl implements DepositService {
         return CreateDepositOrderResponse.from(order);
     }
 
-    private void validateDepositNetwork(Stablecoin currency, CryptoNetwork network) {
-        boolean valid =
-                (currency == Stablecoin.USDT
-                        && (network == CryptoNetwork.TRC20
-                        || network == CryptoNetwork.BEP20))
-                        ||
-                        (currency == Stablecoin.USDC
-                                && (network == CryptoNetwork.BASE || network == CryptoNetwork.BEP20));
-
-        if (!valid) {
-            throw new WalletException(
-                    MessageKeys.DEPOSIT_INVALID_NETWORK,
-                    HttpStatus.BAD_REQUEST
-            );
-        }
+    // The address an admin entered for this user; deposits are refused until it exists.
+    private UserDepositAddress assignedAddress(Long userId) {
+        return userDepositAddressRepository.findByUserId(userId)
+                .orElseThrow(() -> new WalletException(
+                        MessageKeys.DEPOSIT_ADDRESS_NOT_ASSIGNED,
+                        HttpStatus.BAD_REQUEST
+                ));
     }
 
     private String generateOrderNo() {
