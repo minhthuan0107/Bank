@@ -158,7 +158,6 @@ public class MessageKeys {
     public static final String VALIDATION_CARD_BIN_REQUIRED = "validation.card.bin.required";
     public static final String VALIDATION_CARD_NAME_REQUIRED = "validation.card.name.required";
     public static final String VALIDATION_CARD_AMOUNT_REQUIRED = "validation.card.amount.required";
-    public static final String VALIDATION_CARD_AMOUNT_MIN = "validation.card.amount.min";
 
     // ===== HOLDER =====
     public static final String VALIDATION_FIRST_NAME_REQUIRED = "validation.cardholder.first_name.required";
@@ -175,21 +174,12 @@ public class MessageKeys {
     public static final String CARD_LIMIT_EXCEEDED = "card.limit.exceeded";
     public static final String INVALID_BIN = "card.bin.invalid";
 
-    public static final String SLASH_CREATE_CARD_FAILED = "slash.create_card.failed";
-    public static final String SLASH_GET_CARD_FAILED = "slash.card.get.failed";
-    public static final String CARD_WITHDRAW_SUCCESS="card.withdraw.success";
-    public static final String CARD_TOPUP_SUCCESS = "card.topup.success";
 
     public static final String CARD_NOT_FOUND = "card.not.found";
-    public static final String TOPUP_FAILED = "wallet.topup.failed";
-    public static final String CARD_TOPUP_IN_PROGRESS = "card.topup.in.progress";
 
-    public static final String SLASH_UPDATE_LIMIT_FAILED = "slash.card.update.limit.failed";
     public static final String CARD_WITHDRAW_FAILED = "card.withdraw.failed";
-    public static final String CARD_WITHDRAW_IN_PROGRESS = "card.withdraw.in_progress";
     public static final String WALLET_UPDATE_FAILED = "wallet.update.failed";
     public static final String INSUFFICIENT_CARD_BALANCE = "card.balance.insufficient";
-    public static final String CARD_UPDATE_FAILED ="card.update.failed";
     public static final String VALIDATION_CARD_NOTE_MAX_LENGTH="validation.card.note.max_length";
     public static final String CARD_LIST_SUCCESS = "card.list.success";
 
@@ -199,12 +189,10 @@ public class MessageKeys {
 
     public static final String WITHDRAW_OTP_STILL_VALID = "withdraw.otp.still.valid";
     public static final String BALANCE_FETCH_SUCCESS = "balance.fetch.success";
-    public static final String INVALID_BALANCE = "wallet.balance.invalid";
     public static final String CARD_ALREADY_ACTIVE = "card.already-active";
     public static final String CARD_ALREADY_BLOCKED = "card.already-blocked";
     public static final String CARD_HAS_PENDING_TRANSACTION = "card.has-pending-transaction";
 
-    public static final String SLASH_UPDATE_CARD_FAILED = "card.update-failed";
 
     public static final String CARD_LOCK_SUCCESS = "card.lock-success";
     public static final String CARD_UNLOCK_SUCCESS = "card.unlock-success";
@@ -217,7 +205,6 @@ public class MessageKeys {
 
     public static final String DASHBOARD_SUCCESS = "dashboard.success";
 
-    public static final String SLASH_GET_TRANSACTION_FAILED = "slash.get_transaction.failed";
 
 
 
@@ -258,7 +245,6 @@ public class MessageKeys {
     public static final String DEPOSIT_STATUS_UPDATED = "deposit.status.updated";
 
     public static final String ADMIN_DEPOSIT_ORDER_LIST_SUCCESS = "admin.deposit.order.list.success";
-    public static final String INVALID_CARD_ID = "invalid.card.id";
     public static final String CARD_LOCKED_SUCCESS = "card.locked.success";
     public static final String CARD_UNLOCKED_SUCCESS = "card.unlocked.success";
 
@@ -281,11 +267,7 @@ public class MessageKeys {
     public static final String ANNOUNCEMENT_LIST_SUCCESS = "announcement.list.success";
     public static final String ADMIN_DASHBOARD_SUMMARY_SUCCESS = "admin.dashboard.summary.success";
     public static final String ADMIN_DASHBOARD_CASH_FLOW_SUCCESS = "admin.dashboard.cash.flow.success";
-    public static final String CARD_SENSITIVE_DETAIL_SUCCESS = "card.sensitive.detail.success";
     public static final String CARD_NOT_FOUND_OR_FORBIDDEN = "card.not_found_or_forbidden";
-    public static final String CARD_SLASH_ID_NOT_FOUND = "card.slash_id.not_found";
-    public static final String SLASH_GET_CARD_SENSITIVE_FAILED = "slash.card.sensitive.failed";
-    public static final String SLASH_CARD_ID_INVALID = "slash.card_id.invalid";
     public static final String USER_ASSET_ALLOCATION_SUCCESS = "user.asset_allocation.success";
     public static final String USER_DASHBOARD_CASH_FLOW_SUCCESS = "user.dashboard.cash_flow.success";
     public static final String VALIDATION_USERNAME_SIZE = "validation.username.size";
@@ -441,7 +423,6 @@ public class MessageKeys {
     public static final String CARD_CREATION_NOT_FOUND = "card.creation.not_found";
     public static final String CARD_CREATION_PENDING = "card.creation.pending";
     public static final String CARD_CREATION_FAILED = "card.creation.failed";
-    public static final String CARD_PROVIDER_OPERATION_NOT_MIGRATED = "card.provider.operation_not_migrated";
     public static final String CARD_CREATION_CONFIG_SUCCESS = "card.creation.config.success";
     public static final String CARD_CREATION_STATUS_SUCCESS = "card.creation.status.success";
 

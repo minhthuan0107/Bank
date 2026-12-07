@@ -8,7 +8,6 @@ import com.example.bank.entity.user.User;
 import com.example.bank.enums.wallet.DepositOrderStatus;
 import com.example.bank.repository.projection.WalletSummaryProjection;
 import com.example.bank.repository.user.UserRepository;
-import com.example.bank.repository.wallet.slash.CardRepository;
 import com.example.bank.repository.wallet.infini.InfiniCardRepository;
 import com.example.bank.enums.wallet.CardStatus;
 import com.example.bank.repository.wallet.DepositOrderRepository;
@@ -26,7 +25,6 @@ import java.math.BigDecimal;
 @RequiredArgsConstructor
 public class WalletServiceImpl implements WalletService {
     private final WalletRepository walletRepository;
-    private final CardRepository cardRepository;
     private final InfiniCardRepository infiniCardRepository;
     private final UserRepository userRepository;
     private final DepositOrderRepository depositOrderRepository;
@@ -35,9 +33,7 @@ public class WalletServiceImpl implements WalletService {
     @Override
     public DashboardResponse getDashboard(Long userId) {
         WalletSummaryProjection wallet = walletRepository.getWalletSummary(userId);
-        Long cardCount = cardRepository.getActivatedCardCount(userId);
-        if (cardCount == null) cardCount = 0L;
-        cardCount += infiniCardRepository.countByUserIdAndStatus(userId, CardStatus.ACTIVE);
+        long cardCount = infiniCardRepository.countByUserIdAndStatus(userId, CardStatus.ACTIVE);
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new WalletException(
                         MessageKeys.USER_NOT_FOUND,
@@ -83,14 +79,9 @@ public class WalletServiceImpl implements WalletService {
                 ));
 
         // ===== CARD BALANCE (sum remaining) =====
-        BigDecimal cardBalance = cardRepository.sumRemainingAmountByUserId(userId);
+        BigDecimal cardBalance = infiniCardRepository.sumRemainingAmountByUserId(userId);
         if (cardBalance == null) {
             cardBalance = BigDecimal.ZERO;
-        }
-
-        BigDecimal infiniBalance = infiniCardRepository.sumRemainingAmountByUserId(userId);
-        if (infiniBalance != null) {
-            cardBalance = cardBalance.add(infiniBalance);
         }
 
         return BalanceResponse.builder()

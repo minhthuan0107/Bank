@@ -91,21 +91,6 @@ resend:
     email: no-reply@vcccardads.com
     name: VCC Card Ads
 
-slash:
-  base-url: https://api.slash.com
-  vault-base-url: https://vault.slash.com
-  api:
-    key: ${SLASH_API_KEY}
-  account:
-    id: ${SLASH_ACCOUNT_ID}
-  endpoints:
-    create-card: /card
-    get-card: /card/{id}
-    update-limit: /card/{id}
-    update-card: /card/{id}
-    get-transaction: /transaction/{id}
-
-# Keys match InfiniProperties. Everything has a safe default so the app starts with Infini disabled.
 infini:
   enabled: ${INFINI_ENABLED:false}
   base-url: ${INFINI_BASE_URL:https://openapi-sandbox.infini.money}

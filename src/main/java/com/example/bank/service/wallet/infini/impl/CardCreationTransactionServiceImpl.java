@@ -23,7 +23,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 import com.example.bank.entity.wallet.infini.CardCreationOrder;
 import com.example.bank.repository.wallet.infini.CardCreationOrderRepository;
-import com.example.bank.repository.wallet.slash.CardRepository;
 import com.example.bank.entity.wallet.infini.InfiniCard;
 import com.example.bank.service.wallet.user.WalletOnboardingService;
 import com.example.bank.repository.wallet.infini.InfiniCardRepository;
@@ -35,7 +34,6 @@ public class CardCreationTransactionServiceImpl implements CardCreationTransacti
     private final CardCreationOrderRepository orders;
     private final WalletRepository wallets;
     private final UserRepository users;
-    private final CardRepository legacyCards;
     private final InfiniCardRepository infiniCards;
     private final WalletOnboardingService onboarding;
     private final InfiniOrderResolutionRepository resolutions;
@@ -80,7 +78,7 @@ public class CardCreationTransactionServiceImpl implements CardCreationTransacti
                     Map.of("request_id", pendingOrder.get().getRequestId()));
         }
         if (user.getCardOpenLimit() == null ||
-                legacyCards.countByUserId(userId) + infiniCards.countByUserId(userId) >= user.getCardOpenLimit()) {
+                infiniCards.countByUserId(userId) >= user.getCardOpenLimit()) {
             throw error(MessageKeys.CARD_LIMIT_EXCEEDED);
         }
         CardCreationOrder order = new CardCreationOrder();

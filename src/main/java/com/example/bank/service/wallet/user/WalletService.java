@@ -8,7 +8,7 @@ public interface WalletService {
 
     boolean isWalletQualified(Long userId);
 
-    /** Wallet available balance plus the balance of all cards (Slash and Infini). */
+    /** Wallet available balance plus the balance of all cards. */
     BalanceResponse getUserBalance(Long userId);
 
 }
