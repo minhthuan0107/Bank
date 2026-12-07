@@ -1,6 +1,7 @@
 package com.example.bank.service.mail;
 
 import com.example.bank.event.DepositOrderCreatedEvent;
+import com.example.bank.event.UserSignedUpEvent;
 import com.example.bank.event.WithdrawOrderPendingAdminEvent;
 
 public interface MailService {
@@ -14,4 +15,6 @@ public interface MailService {
             String adminEmail,
             WithdrawOrderPendingAdminEvent event
     );
+
+    void sendUserSignedUpToAdmin(String adminEmail, UserSignedUpEvent event);
 }

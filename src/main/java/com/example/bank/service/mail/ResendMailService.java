@@ -1,6 +1,7 @@
 package com.example.bank.service.mail;
 
 import com.example.bank.event.DepositOrderCreatedEvent;
+import com.example.bank.event.UserSignedUpEvent;
 import com.example.bank.event.WithdrawOrderPendingAdminEvent;
 import com.resend.Resend;
 import com.resend.core.exception.ResendException;
@@ -124,6 +125,33 @@ public class ResendMailService implements MailService {
         );
 
         sendTextEmail(adminEmail, subject, body, "WITHDRAW_ORDER_PENDING_ADMIN");
+    }
+
+    @Override
+    @Async("mailTaskExecutor")
+    public void sendUserSignedUpToAdmin(String adminEmail, UserSignedUpEvent event) {
+        String subject = "[VCC Card Ads] New user registered";
+
+        String body = """
+                A new user has registered on VCC Card Ads.
+
+                User details:
+                - User ID: %s
+                - Username: %s
+                - Email: %s
+                - Registered at (UTC): %s
+
+                Remember to enter this user's deposit address in the admin dashboard so they can top up.
+
+                VCC Card Ads
+                """.formatted(
+                event.userId(),
+                event.username(),
+                event.email(),
+                event.signedUpAt()
+        );
+
+        sendTextEmail(adminEmail, subject, body, "USER_SIGNED_UP");
     }
 
     private void sendTextEmail(
