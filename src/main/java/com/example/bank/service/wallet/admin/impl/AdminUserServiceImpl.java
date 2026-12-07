@@ -9,10 +9,13 @@ import com.example.bank.dto.response.cashback.admin.AdminUserPageResponse;
 import com.example.bank.dto.response.cashback.admin.AdminUserResponse;
 import com.example.bank.entity.user.User;
 import com.example.bank.enums.user.AccountStatus;
+import com.example.bank.event.UserLockedEvent;
+import com.example.bank.event.UserUnlockedEvent;
 import com.example.bank.repository.auth.AuthSessionRepository;
 import com.example.bank.repository.user.UserRepository;
 import com.example.bank.service.wallet.admin.AdminUserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -30,6 +33,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     private final UserRepository userRepository;
     private final WalletProperties walletProperties;
     private final AuthSessionRepository authSessionRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional(readOnly = true)
@@ -131,6 +135,11 @@ public class AdminUserServiceImpl implements AdminUserService {
                 userId,
                 Instant.now()
         );
+
+        // 3. Sau commit mới async khóa toàn bộ thẻ Infini của user
+        eventPublisher.publishEvent(
+                new UserLockedEvent(userId)
+        );
     }
 
     @Override
@@ -158,5 +167,10 @@ public class AdminUserServiceImpl implements AdminUserService {
 
         // 1. Mở khóa user
         user.setStatus(AccountStatus.ACTIVE);
+
+        // 2. Sau commit mới async mở lại các thẻ Infini đã bị khóa theo user
+        eventPublisher.publishEvent(
+                new UserUnlockedEvent(userId)
+        );
     }
 }
