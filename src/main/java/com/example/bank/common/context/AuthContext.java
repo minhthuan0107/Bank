@@ -28,27 +28,10 @@ public class AuthContext {
         return ua.length() > 80 ? ua.substring(0, 80) + "..." : ua;
     }
     /**
-     * Lấy IP thật của client, ưu tiên các header từ proxy/CDN trước
+     * Lấy IP thật của client; chỉ tin header khi request đi qua Cloudflare (xem ClientIpResolver)
      */
     public static String resolveClientIp(HttpServletRequest req) {
-        String[] headers = {
-                "CF-Connecting-IP",
-                "X-Forwarded-For",
-                "X-Real-IP",
-                "Forwarded",
-                "X-Cluster-Client-IP",
-                "Proxy-Client-IP",
-                "WL-Proxy-Client-IP"
-        };
-        // Kiểm tra lần lượt các header để lấy IP client
-        for (String h : headers) {
-            String v = req.getHeader(h);
-            if (v != null && !v.isBlank() && !"unknown".equalsIgnoreCase(v)) {
-                return normalizeIp(v.split(",")[0].trim());
-            }
-        }
-
-        return normalizeIp(req.getRemoteAddr());
+        return ClientIpResolver.resolve(req);
     }
 
 

@@ -134,3 +134,7 @@ auth:
     secure: ${REFRESH_COOKIE_SECURE:true}
     same-site: Lax
     domain: ${REFRESH_COOKIE_DOMAIN:}
+
+security:
+  # Optional: comma-separated Cloudflare ranges (https://www.cloudflare.com/ips/). Empty uses the built-in list.
+  cloudflare-ip-ranges: ${CLOUDFLARE_IP_RANGES:}
