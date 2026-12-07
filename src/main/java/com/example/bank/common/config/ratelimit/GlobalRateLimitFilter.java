@@ -137,8 +137,9 @@ public class GlobalRateLimitFilter extends OncePerRequestFilter {
         String minuteCounterKey = baseKey + ":counter:minute";
         String hourCounterKey = baseKey + ":counter:hour";
 
+        List<?> result;
         try {
-            List<?> result = redisTemplate.execute(
+            result = redisTemplate.execute(
                     rateLimitScript,
                     List.of(
                             banSecondKey,
@@ -178,28 +179,12 @@ public class GlobalRateLimitFilter extends OncePerRequestFilter {
                     String.valueOf(Duration.ofMinutes(10).toSeconds()),
                     String.valueOf(Duration.ofHours(1).toSeconds())
             );
-            log.debug("RATE_LIMIT_RESULT identity={} path={} result={}", identity, path, result);
-
-            if (result == null || result.isEmpty()) {
-                filterChain.doFilter(request, response);
-                return;
-            }
-
-            String status = String.valueOf(result.get(0));
-            String scope = String.valueOf(result.get(1));
-            long retryAfterSeconds = Long.parseLong(String.valueOf(result.get(2)));
-
-            if ("OK".equals(status)) {
-                filterChain.doFilter(request, response);
-                return;
-            }
-
-            writeTooManyRequests(response, scope, retryAfterSeconds);
-
         } catch (Exception e) {
             /*
              * Fail-open:
              * Redis lỗi thì cho request đi tiếp để app không chết.
+             * Only the Redis call is inside this try: an error thrown by the request itself must
+             * not land here, or the request would run a second time.
              */
             log.warn(
                     "Rate limit Redis error identity={} path={} error={}",
@@ -207,9 +192,20 @@ public class GlobalRateLimitFilter extends OncePerRequestFilter {
                     path,
                     e.getMessage()
             );
-
             filterChain.doFilter(request, response);
+            return;
         }
+
+        log.debug("RATE_LIMIT_RESULT identity={} path={} result={}", identity, path, result);
+
+        if (result == null || result.isEmpty() || "OK".equals(String.valueOf(result.get(0)))) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        String scope = String.valueOf(result.get(1));
+        long retryAfterSeconds = Long.parseLong(String.valueOf(result.get(2)));
+        writeTooManyRequests(response, scope, retryAfterSeconds);
     }
 
     private String resolveIdentity(HttpServletRequest request) {
@@ -225,25 +221,7 @@ public class GlobalRateLimitFilter extends OncePerRequestFilter {
     }
 
     private String getClientIp(HttpServletRequest request) {
-        String cfConnectingIp = request.getHeader("CF-Connecting-IP");
-
-        if (cfConnectingIp != null && !cfConnectingIp.isBlank()) {
-            return cfConnectingIp.trim();
-        }
-
-        String forwardedFor = request.getHeader("X-Forwarded-For");
-
-        if (forwardedFor != null && !forwardedFor.isBlank()) {
-            return forwardedFor.split(",")[0].trim();
-        }
-
-        String realIp = request.getHeader("X-Real-IP");
-
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
-        }
-
-        return request.getRemoteAddr();
+        return com.example.bank.common.context.ClientIpResolver.resolve(request);
     }
 
     private boolean shouldSkip(String path) {

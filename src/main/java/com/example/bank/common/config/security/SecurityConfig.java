@@ -87,26 +87,17 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
 
                 // cấu hình quyền truy cập
-                .authorizeHttpRequests(auth -> auth
-                        // Webhook từ hệ thống ngoài
-                        .requestMatchers(HttpMethod.POST,
-                                apiPrefix + "/webhook/bunny/video-uploaded"
-                        ).permitAll()
-
-                        // Infini webhook: authenticated by its HMAC signature, not by JWT
-                        .requestMatchers(HttpMethod.POST,
-                                apiPrefix + "/webhook/infini"
-                        ).permitAll()
-
-                        // Public static / docs
-                        .requestMatchers(
-                                apiPrefix + "/public/**",
-                                "/swagger-ui/**",
-                                "/v3/api-docs/**"
-                        ).permitAll()
-                        // Để @PreAuthorize xử lý cho các request cần xác thực  , nếu không thì cho phép tất cả
-                        .anyRequest().permitAll()
-                )
+                .authorizeHttpRequests(auth -> {
+                    // CORS preflight carries no token.
+                    auth.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+                    for (PublicEndpoints.Endpoint endpoint : PublicEndpoints.API) {
+                        auth.requestMatchers(endpoint.method(), apiPrefix + endpoint.path()).permitAll();
+                    }
+                    auth.requestMatchers(apiPrefix + "/public/**").permitAll();
+                    auth.requestMatchers(PublicEndpoints.OTHER).permitAll();
+                    // Everything else needs a signed-in user; @PreAuthorize then checks the role.
+                    auth.anyRequest().authenticated();
+                })
                 // Filter bắt lỗi JWT (BỌC NGOÀI)
                 .addFilterBefore(jwtExceptionFilter, UsernamePasswordAuthenticationFilter.class)
                 // Filter xác thực JWT (BÊN TRONG)

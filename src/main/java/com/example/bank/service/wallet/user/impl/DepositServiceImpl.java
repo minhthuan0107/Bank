@@ -24,6 +24,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -53,6 +55,7 @@ public class DepositServiceImpl implements DepositService {
     private final StringRedisTemplate stringRedisTemplate;
     private final R2Service r2Service;
     private final DepositOrderImageRepository depositOrderImageRepository;
+    private final PlatformTransactionManager transactionManager;
 
     private static final int DEFAULT_PAGE_SIZE = 10;
     private static final int MAX_DEPOSIT_PER_HOUR = 10;
@@ -257,7 +260,12 @@ public class DepositServiceImpl implements DepositService {
         }
     }
 
-    @Transactional
+    /**
+     * The files are checked and uploaded to R2 before the order is locked, so the order row is
+     * never locked while waiting for the network. The order is then locked briefly, checked
+     * again and the images saved. If that fails, the uploaded files are deleted.
+     */
+    @Override
     public void uploadDepositImages(
             String orderNo,
             List<MultipartFile> images,
@@ -265,8 +273,45 @@ public class DepositServiceImpl implements DepositService {
     ) {
 
         validateImagesRequest(images);
+        for (MultipartFile file : images) {
+            validateImage(file);
+        }
 
-        DepositOrder order = depositOrderRepository
+        TransactionTemplate tx = new TransactionTemplate(transactionManager);
+
+        // Fail fast before uploading anything.
+        tx.executeWithoutResult(status -> validateOrderForUpload(lockedOrder(orderNo, userId)));
+
+        List<String> urls = new ArrayList<>();
+        try {
+            for (MultipartFile file : images) {
+                urls.add(r2Service.upload(file, orderNo));
+            }
+
+            tx.executeWithoutResult(status -> {
+                DepositOrder order = lockedOrder(orderNo, userId);
+                // Checked again: the order may have been approved or given images meanwhile.
+                validateOrderForUpload(order);
+
+                List<DepositOrderImage> entities = new ArrayList<>();
+                int displayOrder = 1;
+                for (String url : urls) {
+                    DepositOrderImage image = new DepositOrderImage();
+                    image.setDepositOrderId(order.getId());
+                    image.setImageUrl(url);
+                    image.setDisplayOrder(displayOrder++);
+                    entities.add(image);
+                }
+                depositOrderImageRepository.saveAll(entities);
+            });
+        } catch (RuntimeException e) {
+            urls.forEach(r2Service::deleteQuietly);
+            throw e;
+        }
+    }
+
+    private DepositOrder lockedOrder(String orderNo, Long userId) {
+        return depositOrderRepository
                 .findByOrderNoAndUserId(orderNo, userId)
                 .orElseThrow(() ->
                         new WalletException(
@@ -274,27 +319,6 @@ public class DepositServiceImpl implements DepositService {
                                 HttpStatus.NOT_FOUND
                         )
                 );
-
-        validateOrderForUpload(order);
-
-        List<DepositOrderImage> entities = new ArrayList<>();
-        int displayOrder = 1;
-
-        for (MultipartFile file : images) {
-
-            validateImage(file);
-
-            String url = r2Service.upload(file, orderNo);
-
-            DepositOrderImage image = new DepositOrderImage();
-            image.setDepositOrderId(order.getId());
-            image.setImageUrl(url);
-            image.setDisplayOrder(displayOrder++);
-
-            entities.add(image);
-        }
-
-        depositOrderImageRepository.saveAll(entities);
     }
 
     private void validateImagesRequest(List<MultipartFile> images) {

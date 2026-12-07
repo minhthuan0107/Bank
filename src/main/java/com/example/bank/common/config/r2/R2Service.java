@@ -6,13 +6,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.UUID;
     @Service
     @RequiredArgsConstructor
+    @Slf4j
     public class R2Service {
 
         private final S3Client s3Client;
@@ -25,7 +28,8 @@ import java.util.UUID;
 
         public String upload(MultipartFile file, String orderNo) {
 
-            String extension = getExtension(file.getOriginalFilename());
+            // From the checked content type, never from the user's file name.
+            String extension = "image/png".equals(file.getContentType()) ? "png" : "jpg";
 
             String key =
                     "deposit-proof/" +
@@ -55,14 +59,17 @@ import java.util.UUID;
             return publicUrl + "/" + key;
         }
 
-        private String getExtension(String filename) {
-
-            if (filename == null || !filename.contains(".")) {
-                return "png";
+        /** Deletes a file uploaded by upload(); failures are only logged. */
+        public void deleteQuietly(String url) {
+            String prefix = publicUrl + "/";
+            if (url == null || !url.startsWith(prefix)) {
+                return;
             }
-
-            String ext = filename.substring(filename.lastIndexOf('.') + 1);
-
-            return ext.toLowerCase();
+            String key = url.substring(prefix.length());
+            try {
+                s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
+            } catch (Exception e) {
+                log.warn("R2 delete failed key={}", key, e);
+            }
         }
     }
