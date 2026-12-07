@@ -10,6 +10,7 @@ RUN chmod +x mvnw
 RUN ./mvnw clean package -DskipTests
 
 FROM eclipse-temurin:17-jre
+ENV TZ=UTC
 WORKDIR /app
 
 COPY --from=build /app/target/*.jar app.jar
