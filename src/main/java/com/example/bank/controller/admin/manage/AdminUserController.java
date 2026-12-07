@@ -67,7 +67,7 @@ public class AdminUserController {
     /**
      * Admin khóa user.
      * Đồng thời revoke toàn bộ refresh token/session.
-     * Sau commit sẽ async khóa toàn bộ thẻ của user trên Slash.
+     * Sau commit sẽ async khóa toàn bộ thẻ Infini của user.
      */
     @PatchMapping("/{userId}/lock")
     @PreAuthorize("hasRole('ADMIN')")
@@ -87,7 +87,7 @@ public class AdminUserController {
 
     /**
      * Admin mở khóa user.
-     * Sau commit sẽ async mở lại toàn bộ thẻ BLOCKED của user trên Slash.
+     * Sau commit sẽ async mở lại các thẻ Infini đã bị khóa theo user.
      */
     @PatchMapping("/{userId}/unlock")
     @PreAuthorize("hasRole('ADMIN')")

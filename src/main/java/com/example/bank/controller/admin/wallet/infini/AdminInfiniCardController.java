@@ -21,7 +21,7 @@ import com.example.bank.service.wallet.infini.InfiniTransactionHistoryService;
 import com.example.bank.service.wallet.infini.InfiniTransactionQuery;
 import java.time.Instant;
 
-/** Admin management of Infini cards. Separate from /admin/cards (Slash) so card IDs are never mixed up. */
+/** Admin management of Infini cards. */
 @RestController
 @RequestMapping("${api.prefix}/admin/infini-cards")
 @RequiredArgsConstructor

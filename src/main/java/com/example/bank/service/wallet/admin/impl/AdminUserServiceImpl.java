@@ -136,7 +136,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                 Instant.now()
         );
 
-        // 3. Sau commit mới async khóa toàn bộ card trên Slash
+        // 3. Sau commit mới async khóa toàn bộ thẻ Infini của user
         eventPublisher.publishEvent(
                 new UserLockedEvent(userId)
         );
@@ -168,7 +168,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         // 1. Mở khóa user
         user.setStatus(AccountStatus.ACTIVE);
 
-        // 2. Sau commit mới async mở lại card trên Slash
+        // 2. Sau commit mới async mở lại các thẻ Infini đã bị khóa theo user
         eventPublisher.publishEvent(
                 new UserUnlockedEvent(userId)
         );

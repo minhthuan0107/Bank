@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 /**
  * Wallet endpoints shared by all card providers.
- * Card creation lives in InfiniCardCreationController; legacy Slash card endpoints in SlashWalletCardController.
+ * Card creation lives in InfiniCardCreationController.
  */
 @RestController
 @RequestMapping("${api.prefix}/wallet")

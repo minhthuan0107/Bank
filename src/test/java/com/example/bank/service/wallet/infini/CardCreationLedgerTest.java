@@ -18,7 +18,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import com.example.bank.entity.wallet.infini.CardCreationOrder;
 import com.example.bank.repository.wallet.infini.CardCreationOrderRepository;
-import com.example.bank.repository.wallet.slash.CardRepository;
 import com.example.bank.entity.wallet.infini.InfiniCard;
 import com.example.bank.repository.wallet.infini.InfiniCardRepository;
 
@@ -27,7 +26,6 @@ class CardCreationLedgerTest {
     @Mock CardCreationOrderRepository orders;
     @Mock WalletRepository wallets;
     @Mock UserRepository users;
-    @Mock CardRepository legacyCards;
     @Mock InfiniCardRepository infiniCards;
     @Mock com.example.bank.service.wallet.user.WalletOnboardingService onboarding;
     @Mock com.example.bank.repository.wallet.infini.InfiniOrderResolutionRepository resolutions;
@@ -130,7 +128,6 @@ class CardCreationLedgerTest {
         assertEquals(0, wallet.getAvailableBalance().compareTo(
                 wallet.getTotalBalance().subtract(wallet.getAllocatedBalance()).subtract(wallet.getFrozenBalance())));
         verify(infiniCards, times(1)).saveAndFlush(any());
-        verify(legacyCards, never()).saveAndFlush(any());
     }
     @Test void walletFiftyAllowsFortyNine() {
         member();
@@ -311,10 +308,9 @@ class CardCreationLedgerTest {
         verify(orders, never()).saveAndFlush(any());
     }
 
-    @Test void limitIncludesBothLegacyAndInfiniCards() {
+    @Test void limitCountsTheUsersCards() {
         member();
-        when(legacyCards.countByUserId(1L)).thenReturn(4L);
-        when(infiniCards.countByUserId(1L)).thenReturn(6L);
+        when(infiniCards.countByUserId(1L)).thenReturn(10L);
         assertThrows(RuntimeException.class,
                 () -> ledger.reserve(request, 1L, "USDT", "member@example.com", 2));
         verify(orders, never()).saveAndFlush(any());

@@ -5,7 +5,7 @@ import com.example.bank.enums.wallet.CardLockedBy;
 
 /**
  * Local effects of locking an Infini card, each in its own short transaction.
- * Locking moves the card balance from allocated to frozen (as for Slash cards); unlocking moves it back.
+ * Locking moves the card balance from allocated to frozen; unlocking moves it back.
  */
 public interface InfiniCardLockTransactionService {
 
