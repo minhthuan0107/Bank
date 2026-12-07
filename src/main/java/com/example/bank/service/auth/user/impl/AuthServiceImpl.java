@@ -5,6 +5,7 @@ import com.example.bank.service.auth.user.LoginOtpService;
 import com.example.bank.common.config.security.UserDetailsImpl;
 import com.example.bank.common.config.security.jwt.JwtTokenUtils;
 import com.example.bank.common.constants.MessageKeys;
+import com.example.bank.event.UserSignedUpEvent;
 import com.example.bank.common.constants.RedisKeys;
 import com.example.bank.common.context.AuthContext;
 import com.example.bank.common.exception.auth.AuthException;
@@ -32,6 +33,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
@@ -60,6 +62,7 @@ public class AuthServiceImpl implements AuthService {
     private final WalletAdminService walletService;
     private final AuthSessionRepository authSessionRepository;
     private final LoginOtpService loginOtpService;
+    private final ApplicationEventPublisher eventPublisher;
     @PostConstruct
     public void init() {
         defaultUserRole = roleRepository.findByName("USER")
@@ -347,6 +350,14 @@ public class AuthServiceImpl implements AuthService {
 
             //Tạo wallet cho user
             walletService.createWallet(user.getId());
+
+            // Báo admin sau khi commit; listener lỗi không làm hỏng đăng ký.
+            eventPublisher.publishEvent(new UserSignedUpEvent(
+                    user.getId(),
+                    user.getUsername(),
+                    user.getEmail(),
+                    Instant.now()
+            ));
 
             log.info("AUTH-SIGNUP-SUCCESS: username={}, email={}, ip={}",
                     maskUsername(username),
