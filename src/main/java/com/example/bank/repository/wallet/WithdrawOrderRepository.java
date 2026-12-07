@@ -97,6 +97,10 @@ public interface WithdrawOrderRepository extends JpaRepository<WithdrawOrder, Lo
             """)
     Optional<WithdrawOrder> findByOrderNoForUpdate(String orderNo);
 
+    // No lock: only used to find whose wallet to lock first.
+    @Query("SELECT w.userId FROM WithdrawOrder w WHERE w.orderNo = :orderNo")
+    Optional<Long> findUserIdByOrderNo(@org.springframework.data.repository.query.Param("orderNo") String orderNo);
+
 
     @Query("""
                 SELECT w FROM WithdrawOrder w

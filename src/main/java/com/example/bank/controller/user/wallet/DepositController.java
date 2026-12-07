@@ -95,6 +95,7 @@ public class DepositController {
             value = "/orders/{orderNo}/images",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<ApiResponse<?>> uploadDepositImages(
 
             @PathVariable String orderNo,

@@ -27,6 +27,9 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      # Fail fast instead of hanging for Lettuce's default 60 seconds when Redis is unreachable.
+      timeout: ${REDIS_TIMEOUT:3s}
+      connect-timeout: ${REDIS_CONNECT_TIMEOUT:3s}
       password: ${REDIS_PASSWORD:}
 
   jpa:
