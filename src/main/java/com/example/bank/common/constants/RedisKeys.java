@@ -2,6 +2,7 @@ package com.example.bank.common.constants;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 
 public class RedisKeys {
@@ -31,12 +32,12 @@ public class RedisKeys {
     // Hourly counter of card detail (PAN/CVV) reveals per user.
     public static String cardRevealHourly(Long userId) {
         return "card:reveal:hour:" + userId + ":" +
-                LocalDateTime.now().format(HOUR_FORMAT);
+                LocalDateTime.now(ZoneOffset.UTC).format(HOUR_FORMAT);
     }
 
     public static String depositOrderLimit(Long userId) {
         return "wallet:deposit:order:limit:" + userId + ":" +
-                LocalDateTime.now().format(HOUR_FORMAT);
+                LocalDateTime.now(ZoneOffset.UTC).format(HOUR_FORMAT);
     }
 
     public static String withdrawOtpValueKey(String orderNo) {

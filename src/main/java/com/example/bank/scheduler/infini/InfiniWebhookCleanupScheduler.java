@@ -26,7 +26,7 @@ public class InfiniWebhookCleanupScheduler {
     private final InfiniProperties properties;
     private final InfiniWebhookEventRepository events;
 
-    @Scheduled(cron = "${infini.webhook-cleanup-cron:0 15 3 * * *}", zone = "Asia/Ho_Chi_Minh")
+    @Scheduled(cron = "${infini.webhook-cleanup-cron:0 15 3 * * *}", zone = "UTC")
     public void run() {
         try {
             cleanUp(Instant.now());
