@@ -17,4 +17,7 @@ public interface MailService {
     );
 
     void sendUserSignedUpToAdmin(String adminEmail, UserSignedUpEvent event);
+
+    /** One-time code for a card payment, sent to the user who owns the card. */
+    void sendCardAuthorizationCode(String email, String cardName, String lastFour, String code, java.time.Instant expiresAt);
 }

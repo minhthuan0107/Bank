@@ -51,13 +51,15 @@ class InfiniWebhookServiceTest {
     @Mock CardCreationService creationService;
     @Mock com.example.bank.repository.wallet.infini.InfiniCardRepository cards;
     @Mock InfiniTransactionSyncService transactionSync;
+    @Mock com.example.bank.repository.user.UserRepository users;
+    @Mock com.example.bank.service.mail.MailService mailService;
     InfiniWebhookServiceImpl service;
     InfiniWebhookEvent stored;
 
     @BeforeEach @SuppressWarnings("unchecked") void setup() {
         service = new InfiniWebhookServiceImpl(properties, new ObjectMapper(), tx, events, fundingOrders,
                 fundingLedger, creationOrders, creationLedger, creationService,
-                cards, transactionSync);
+                cards, transactionSync, users, mailService);
         lenient().when(properties.getWebhookSecret()).thenReturn(SECRET);
         lenient().when(tx.execute(any())).thenAnswer(i -> ((TransactionCallback<Object>) i.getArgument(0))
                 .doInTransaction(mock(TransactionStatus.class)));
@@ -185,5 +187,72 @@ class InfiniWebhookServiceTest {
         doThrow(new java.io.IOException("down")).when(transactionSync).syncCard(9L);
         deliver("evt-4", transaction("refund", "completed", "8"));
         assertEquals(InfiniWebhookEvent.RECEIVED, stored.getStatus());
+    }
+
+    // ===== card.challenge =====
+
+    private static String challenge(String code, long expiresAt) {
+        return "{\"id\":\"evt\",\"event\":\"card.challenge\",\"version\":1,\"data\":{" +
+                "\"card\":{\"card_id\":\"infini-9\",\"last_four\":\"1234\",\"status\":\"active\"}," +
+                "\"challenge_id\":\"ch-1\",\"challenge_type\":\"authorization_code\"," +
+                "\"challenge\":\"" + code + "\",\"expires_at\":" + expiresAt + "}}";
+    }
+
+    private void ownedCard() {
+        var card = new com.example.bank.entity.wallet.infini.InfiniCard();
+        card.setUserId(77L);
+        card.setName("Ads card");
+        when(cards.findByInfiniCardId("infini-9")).thenReturn(Optional.of(card));
+        var user = mock(com.example.bank.entity.user.User.class);
+        when(user.getEmail()).thenReturn("owner@example.com");
+        when(users.findById(77L)).thenReturn(Optional.of(user));
+    }
+
+    @Test void challengeCodeGoesToTheCardOwnerAndIsNotStored() throws Exception {
+        ownedCard();
+        long expires = Instant.now().plusSeconds(300).getEpochSecond();
+
+        deliver("evt-c1", challenge("654321", expires));
+
+        verify(mailService).sendCardAuthorizationCode("owner@example.com", "Ads card", "1234", "654321",
+                Instant.ofEpochSecond(expires));
+        assertEquals(InfiniWebhookEvent.PROCESSED, stored.getStatus());
+        assertFalse(stored.getPayload().contains("654321"));
+        assertTrue(stored.getPayload().contains("[redacted]"));
+    }
+
+    @Test void expiredChallengeIsNotSent() throws Exception {
+        deliver("evt-c1", challenge("654321", Instant.now().minusSeconds(5).getEpochSecond()));
+
+        verify(mailService, never()).sendCardAuthorizationCode(any(), any(), any(), any(), any());
+        assertEquals(InfiniWebhookEvent.IGNORED, stored.getStatus());
+        assertFalse(stored.getPayload().contains("654321"));
+    }
+
+    @Test void challengeForAnUnknownCardIsNotSent() throws Exception {
+        when(cards.findByInfiniCardId("infini-9")).thenReturn(Optional.empty());
+
+        deliver("evt-c1", challenge("654321", Instant.now().plusSeconds(300).getEpochSecond()));
+
+        verify(mailService, never()).sendCardAuthorizationCode(any(), any(), any(), any(), any());
+    }
+
+    @Test void repeatedChallengeDeliveryIsSentOnce() throws Exception {
+        ownedCard();
+        long expires = Instant.now().plusSeconds(300).getEpochSecond();
+        deliver("evt-c1", challenge("654321", expires));
+        when(events.existsById("evt-c1")).thenReturn(true);
+
+        deliver("evt-c1", challenge("654321", expires));
+
+        verify(mailService, times(1)).sendCardAuthorizationCode(any(), any(), any(), any(), any());
+    }
+
+    @Test void failedLookupIsNotStoredSoInfiniRetries() {
+        when(cards.findByInfiniCardId("infini-9")).thenThrow(new RuntimeException("db down"));
+
+        assertThrows(RuntimeException.class,
+                () -> deliver("evt-c1", challenge("654321", Instant.now().plusSeconds(300).getEpochSecond())));
+        assertNull(stored);
     }
 }

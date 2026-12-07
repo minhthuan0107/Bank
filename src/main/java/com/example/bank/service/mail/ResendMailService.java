@@ -154,6 +154,45 @@ public class ResendMailService implements MailService {
         sendTextEmail(adminEmail, subject, body, "USER_SIGNED_UP");
     }
 
+    @Override
+    @Async("mailTaskExecutor")
+    public void sendCardAuthorizationCode(
+            String email,
+            String cardName,
+            String lastFour,
+            String code,
+            java.time.Instant expiresAt
+    ) {
+        String card = (cardName == null || cardName.isBlank() ? "Your card" : cardName)
+                + (lastFour == null || lastFour.isBlank() ? "" : " ending in " + lastFour);
+        String validity = expiresAt == null
+                ? "This code expires in a few minutes."
+                : "This code expires at %s UTC.".formatted(
+                        java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+                                .withZone(java.time.ZoneOffset.UTC)
+                                .format(expiresAt));
+
+        String subject = "Your VCC Card Ads card verification code";
+
+        String body = """
+                A payment with %s needs to be verified.
+
+                Your verification code is:
+
+                %s
+
+                %s
+
+                Enter this code only on the payment page you are using right now.
+                If you are not making a payment, do not share this code with anyone
+                and contact VCC Card Ads support.
+
+                VCC Card Ads
+                """.formatted(card, code, validity);
+
+        sendTextEmail(email, subject, body, "CARD_AUTHORIZATION_CODE");
+    }
+
     private void sendTextEmail(
             String to,
             String subject,
