@@ -22,4 +22,6 @@ public class InfiniProperties {
     private boolean balanceSyncEnabled = false;
     // HMAC key for webhook signatures (Infini Developer > Webhook Settings). Empty: webhooks are rejected.
     private String webhookSecret;
+    // Handled webhook events (PROCESSED, IGNORED) older than this are deleted. 0 or less keeps them forever.
+    private int webhookRetentionDays = 90;
 }

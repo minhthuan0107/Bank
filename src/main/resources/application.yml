@@ -105,6 +105,9 @@ infini:
   transaction-sync-delay-ms: ${INFINI_TRANSACTION_SYNC_DELAY_MS:60000}
   # Changes wallet balances from the balance Infini reports. Enable only after checking it on real data.
   balance-sync-enabled: ${INFINI_BALANCE_SYNC_ENABLED:false}
+  # Handled webhook events older than this are deleted every night (0 keeps them forever).
+  webhook-retention-days: ${INFINI_WEBHOOK_RETENTION_DAYS:90}
+  webhook-cleanup-cron: ${INFINI_WEBHOOK_CLEANUP_CRON:0 15 3 * * *}
 
 ses:
   from:
