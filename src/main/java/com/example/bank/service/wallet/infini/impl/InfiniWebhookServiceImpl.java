@@ -14,6 +14,10 @@ import com.example.bank.service.wallet.infini.InfiniFundingTransactionService;
 import com.example.bank.service.wallet.infini.InfiniWebhookService;
 import com.example.bank.repository.wallet.infini.InfiniCardRepository;
 import com.example.bank.service.wallet.infini.InfiniTransactionSyncService;
+import com.example.bank.entity.user.User;
+import com.example.bank.repository.user.UserRepository;
+import com.example.bank.service.mail.MailService;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -62,6 +66,11 @@ public class InfiniWebhookServiceImpl implements InfiniWebhookService {
     private final CardCreationService creationService;
     private final InfiniCardRepository cards;
     private final InfiniTransactionSyncService transactionSync;
+    private final UserRepository users;
+    private final MailService mailService;
+
+    static final String CARD_CHALLENGE = "card.challenge";
+    static final String REDACTED = "[redacted]";
 
     @Override
     public void receive(String timestamp, String eventId, String signatureVersion, String signature, byte[] rawBody) {
@@ -73,8 +82,93 @@ public class InfiniWebhookServiceImpl implements InfiniWebhookService {
         if (!verify(secret, timestamp, eventId, signature, rawBody)) {
             throw new WalletException(MessageKeys.INFINI_WEBHOOK_INVALID_SIGNATURE, HttpStatus.UNAUTHORIZED);
         }
+        if (isChallenge(rawBody)) {
+            receiveChallenge(eventId, rawBody);
+            return;
+        }
         if (store(eventId, rawBody)) {
             process(eventId);
+        }
+    }
+
+    private boolean isChallenge(byte[] rawBody) {
+        try {
+            return CARD_CHALLENGE.equals(mapper.readTree(rawBody).path("event").asText());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * One-time code for a card payment. Infini sends it to the merchant's main email, so it is
+     * forwarded to the user who owns the card. The code is handled here before storing and is never
+     * saved: the stored payload has it redacted. If forwarding fails, nothing is stored and the
+     * error response makes Infini retry while the code is still valid.
+     */
+    private void receiveChallenge(String eventId, byte[] rawBody) {
+        if (events.existsById(eventId)) return; // Already forwarded.
+        JsonNode root;
+        try {
+            root = mapper.readTree(rawBody);
+        } catch (Exception e) {
+            return;
+        }
+        String outcome = handleChallenge(root.path("data"));
+        storeRedacted(eventId, root, outcome);
+    }
+
+    String handleChallenge(JsonNode data) {
+        String providerCardId = cardId(data);
+        String code = data.path("challenge").asText("");
+        long expiresAt = data.path("expires_at").asLong(0);
+        if (code.isBlank() || providerCardId.isBlank()) {
+            log.warn("Infini card challenge ignored reason=MISSING_FIELDS challengeId={}", data.path("challenge_id").asText(""));
+            return IGNORED;
+        }
+        if (expiresAt > 0 && Instant.ofEpochSecond(expiresAt).isBefore(Instant.now())) {
+            log.warn("Infini card challenge ignored reason=EXPIRED cardId={}", providerCardId);
+            return IGNORED;
+        }
+        var card = cards.findByInfiniCardId(providerCardId).orElse(null);
+        if (card == null) {
+            log.warn("Infini card challenge ignored reason=UNKNOWN_CARD cardId={}", providerCardId);
+            return IGNORED;
+        }
+        String email = users.findById(card.getUserId()).map(User::getEmail).orElse(null);
+        if (email == null || email.isBlank()) {
+            log.warn("Infini card challenge ignored reason=NO_USER_EMAIL cardId={} userId={}", providerCardId, card.getUserId());
+            return IGNORED;
+        }
+        String lastFour = data.path("card").path("last_four").asText("");
+        mailService.sendCardAuthorizationCode(
+                email,
+                card.getName(),
+                lastFour.isBlank() ? card.getLast4() : lastFour,
+                code,
+                expiresAt > 0 ? Instant.ofEpochSecond(expiresAt) : null
+        );
+        log.info("Infini card challenge forwarded cardId={} userId={}", providerCardId, card.getUserId());
+        return PROCESSED;
+    }
+
+    private void storeRedacted(String eventId, JsonNode root, String outcome) {
+        if (root.path("data") instanceof ObjectNode data && data.has("challenge")) {
+            data.put("challenge", REDACTED);
+        }
+        try {
+            tx.executeWithoutResult(status -> {
+                if (events.existsById(eventId)) return;
+                InfiniWebhookEvent event = new InfiniWebhookEvent();
+                event.setEventId(eventId);
+                event.setEventType(CARD_CHALLENGE);
+                event.setPayload(root.toString());
+                event.setStatus(outcome);
+                event.setReceivedAt(Instant.now());
+                event.setProcessedAt(Instant.now());
+                events.saveAndFlush(event);
+            });
+        } catch (DataIntegrityViolationException e) {
+            // Concurrent delivery of the same event.
         }
     }
 
