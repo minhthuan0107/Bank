@@ -1,5 +1,8 @@
 package com.example.bank.controller.admin.auth;
 
+import com.example.bank.common.config.security.cookie.RefreshTokenCookies;
+import org.springframework.http.HttpHeaders;
+
 import com.example.bank.common.constants.MessageKeys;
 import com.example.bank.common.response.ApiResponse;
 import com.example.bank.common.utils.LocalizationUtils;
@@ -27,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthAdminController {
     private final AuthAdminService adminAuthService;
     private final LocalizationUtils i18n;
+    private final RefreshTokenCookies refreshTokenCookies;
 
     /**
      * API lấy OTP đăng nhập admin.
@@ -65,7 +69,10 @@ public class AuthAdminController {
                 request
         );
 
-        return ResponseEntity.ok(
+        // refresh token chỉ trả qua cookie HttpOnly
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshTokenCookies.create(tokens.getRefreshToken()))
+                .body(
                 SigninResponse.builder()
                         .status(HttpStatus.OK.value())
                         .message(i18n.getLocalizedMessage(MessageKeys.LOGIN_SUCCESS))

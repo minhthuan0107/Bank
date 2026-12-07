@@ -1,5 +1,8 @@
 package com.example.bank.controller.user.auth;
 
+import com.example.bank.common.config.security.cookie.RefreshTokenCookies;
+import org.springframework.http.HttpHeaders;
+
 import com.example.bank.dto.request.auth.UserSigninRequest;
 import com.example.bank.dto.response.otp.OtpEnqueuedResponse;
 import com.example.bank.common.config.security.UserDetailsImpl;
@@ -30,6 +33,7 @@ public class AuthController {
     private final AuthServiceImpl authService;
     private final LocalizationUtils i18n;
     private final ForgotPasswordService forgotPasswordService;
+    private final RefreshTokenCookies refreshTokenCookies;
     //Api gửi OTP đăng nhập (username + password phải đúng)
     @PermitAll
     @PostMapping("/request-login-otp")
@@ -52,8 +56,10 @@ public class AuthController {
         // gọi service xác thực + sinh token
         TokenResponse tokens = authService.signin(requestDto.getUsername(), requestDto.getPassword(),
                 requestDto.getOtp(), request);
-        // trả response thống nhất
-        return ResponseEntity.ok(
+        // refresh token chỉ trả qua cookie HttpOnly
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshTokenCookies.create(tokens.getRefreshToken()))
+                .body(
                 SigninResponse.builder()
                         .status(HttpStatus.OK.value())
                         .message(i18n.getLocalizedMessage(MessageKeys.LOGIN_SUCCESS))
@@ -77,10 +83,9 @@ public class AuthController {
     // Api làm mới access token
     @PermitAll
     @PostMapping("/refresh-token")
-    public ResponseEntity<SigninResponse> refreshAccessToken(@RequestHeader("X-Refresh-Token") String refreshToken,
-                                                             HttpServletRequest request
-    ) {
-        TokenResponse tokens = authService.refreshAccessToken(refreshToken, request);
+    public ResponseEntity<SigninResponse> refreshAccessToken(HttpServletRequest request) {
+        // refresh token đọc từ cookie HttpOnly
+        TokenResponse tokens = authService.refreshAccessToken(refreshTokenCookies.read(request), request);
         // Trả response thống nhất
         return ResponseEntity.ok(
                 SigninResponse.builder()
@@ -97,7 +102,9 @@ public class AuthController {
             @AuthenticationPrincipal UserDetailsImpl currentUser
     ) {
         authService.logout(currentUser.getId());
-        return ResponseEntity.ok(
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshTokenCookies.clear())
+                .body(
                 ApiResponse.success(
                         HttpStatus.OK.value(),
                         null,
