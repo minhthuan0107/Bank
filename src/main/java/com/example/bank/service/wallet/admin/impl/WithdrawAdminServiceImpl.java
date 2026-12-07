@@ -43,6 +43,21 @@ public class WithdrawAdminServiceImpl implements WithdrawAdminService {
             String orderNo,
             UpdateWithdrawStatusRequest request
     ) {
+        /*
+         * Lock the wallet before the order, the same order as the user's OTP
+         * confirmation (wallet, then order). Locking them the other way round
+         * can deadlock when both run on the same order at the same time.
+         */
+        Long ownerId = withdrawOrderRepository.findUserIdByOrderNo(orderNo)
+                .orElseThrow(() -> new WalletException(
+                        MessageKeys.WITHDRAW_ORDER_NOT_FOUND,
+                        HttpStatus.NOT_FOUND
+                ));
+        Wallet wallet = walletRepository.findByUserIdForUpdate(ownerId)
+                .orElseThrow(() -> new WalletException(
+                        MessageKeys.WALLET_NOT_FOUND,
+                        HttpStatus.NOT_FOUND
+                ));
         WithdrawOrder order = withdrawOrderRepository.findByOrderNoForUpdate(orderNo)
                 .orElseThrow(() -> new WalletException(
                         MessageKeys.WITHDRAW_ORDER_NOT_FOUND,
@@ -72,11 +87,6 @@ public class WithdrawAdminServiceImpl implements WithdrawAdminService {
         if (newStatus == WithdrawOrderStatus.SUCCESS) {
             order.markSuccess();
         } else {
-            Wallet wallet = walletRepository.findByUserIdForUpdate(order.getUserId())
-                    .orElseThrow(() -> new WalletException(
-                            MessageKeys.WALLET_NOT_FOUND,
-                            HttpStatus.NOT_FOUND
-                    ));
             wallet.setAvailableBalance(
                     wallet.getAvailableBalance().add(order.getAmount())
             );
