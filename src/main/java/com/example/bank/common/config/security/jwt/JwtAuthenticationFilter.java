@@ -2,7 +2,7 @@ package com.example.bank.common.config.security.jwt;
 
 
 
-import com.example.bank.common.config.security.UserDetailsServiceImpl;
+import com.example.bank.common.config.security.UserDetailsImpl;
 import com.example.bank.common.constants.MessageKeys;
 import com.example.bank.common.exception.auth.JwtAuthenticationException;
 import com.example.bank.common.exception.auth.UnauthorizedException;
@@ -37,7 +37,6 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenUtils jwtTokenUtils;
-    private final UserDetailsServiceImpl  userDetailsService;
     private final UserRepository userRepository;
     private static final String BEARER_PREFIX = "Bearer ";
 
@@ -82,8 +81,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Long userId = Long.valueOf(claims.getSubject());
             Integer tokenPv = claims.get("pv", Integer.class);
 
-            // Load user từ database (để kiểm tra status + passwordVersion)
-            User user = userRepository.findById(userId)
+            // Load user (kèm role) bằng 1 truy vấn: dùng cho cả kiểm tra status/passwordVersion
+            // lẫn UserDetails, để mỗi request chỉ tốn 1 lần chạm DB cho phần xác thực
+            User user = userRepository.findByIdWithRole(userId)
                     .orElseThrow(() -> {
                         log.warn("ACCESS-FAIL: user not found id={}", userId);
                         return new JwtAuthenticationException(MessageKeys.SESSION_INVALID);
@@ -99,8 +99,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 throw new JwtAuthenticationException(MessageKeys.SESSION_INVALID);
             }
 
-            // Load UserDetails chuẩn để gắn vào SecurityContext
-            UserDetails userDetails = userDetailsService.loadUserById(userId);
+            // UserDetails chuẩn để gắn vào SecurityContext (dựng từ user vừa load)
+            UserDetails userDetails = UserDetailsImpl.from(user);
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(
                             userDetails,
