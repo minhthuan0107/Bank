@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Getter
 @Builder
@@ -22,8 +23,8 @@ public class DepositConfigResponse {
     @JsonProperty("max_amount")
     private BigDecimal maxAmount;
 
-    // The user's own receiving address; null until an admin enters it.
-    @JsonProperty("deposit_address")
-    private AssignedDepositAddressResponse depositAddress;
+    // The user's own receiving addresses (one or two); empty until an admin enters them.
+    @JsonProperty("deposit_addresses")
+    private List<AssignedDepositAddressResponse> depositAddresses;
 
 }

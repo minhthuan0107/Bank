@@ -5,6 +5,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.util.List;
+
 @Getter
 @Builder
 public class UserDepositAddressResponse {
@@ -21,7 +23,7 @@ public class UserDepositAddressResponse {
     @JsonProperty("status")
     private String status;
 
-    // Null until an admin enters an address for this user.
-    @JsonProperty("deposit_address")
-    private AssignedDepositAddressResponse depositAddress;
+    // Empty until an admin enters an address for this user; at most two.
+    @JsonProperty("deposit_addresses")
+    private List<AssignedDepositAddressResponse> depositAddresses;
 }

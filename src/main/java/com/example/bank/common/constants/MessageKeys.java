@@ -398,6 +398,14 @@ public class MessageKeys {
             "deposit.address.not-assigned";
     public static final String USER_DEPOSIT_ADDRESS_SAVED =
             "deposit.address.user-saved";
+    public static final String VALIDATION_DEPOSIT_ADDRESS_COUNT =
+            "validation.deposit_address.count";
+    public static final String DEPOSIT_ADDRESS_DUPLICATE =
+            "deposit.address.duplicate";
+    public static final String DEPOSIT_ADDRESS_SELECTION_REQUIRED =
+            "deposit.address.selection-required";
+    public static final String DEPOSIT_ADDRESS_SELECTION_INVALID =
+            "deposit.address.selection-invalid";
 
     public static final String WITHDRAW_ORDER_PENDING_ADMIN =
             "withdraw.order.pending-admin";
