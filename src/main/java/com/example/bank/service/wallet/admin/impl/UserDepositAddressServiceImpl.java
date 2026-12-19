@@ -22,8 +22,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -32,6 +35,7 @@ import java.util.stream.Collectors;
 public class UserDepositAddressServiceImpl implements UserDepositAddressService {
 
     private static final int MAX_PAGE_SIZE = 100;
+    private static final int MAX_ADDRESSES_PER_USER = 2;
 
     private final UserRepository userRepository;
     private final UserDepositAddressRepository addressRepository;
@@ -50,14 +54,14 @@ public class UserDepositAddressServiceImpl implements UserDepositAddressService 
         );
 
         List<Long> ids = users.getContent().stream().map(User::getId).toList();
-        Map<Long, UserDepositAddress> addresses = ids.isEmpty()
+        Map<Long, List<UserDepositAddress>> addresses = ids.isEmpty()
                 ? Map.of()
                 : addressRepository.findAllByUserIdIn(ids).stream()
-                        .collect(Collectors.toMap(UserDepositAddress::getUserId, Function.identity()));
+                        .collect(Collectors.groupingBy(UserDepositAddress::getUserId));
 
         return UserDepositAddressPageResponse.builder()
                 .items(users.getContent().stream()
-                        .map(user -> toResponse(user, addresses.get(user.getId())))
+                        .map(user -> toResponse(user, addresses.getOrDefault(user.getId(), List.of())))
                         .toList())
                 .page(safePage)
                 .size(safeSize)
@@ -73,27 +77,56 @@ public class UserDepositAddressServiceImpl implements UserDepositAddressService 
                 .filter(found -> "USER".equals(found.getRole().getName()))
                 .orElseThrow(() -> new UserException(MessageKeys.USER_NOT_FOUND, HttpStatus.NOT_FOUND));
 
-        if (!isSupported(request.getCurrency(), request.getNetwork())) {
-            throw new WalletException(MessageKeys.DEPOSIT_ADDRESS_INVALID_NETWORK, HttpStatus.BAD_REQUEST);
+        List<SaveUserDepositAddressRequest.Item> items = request.getAddresses();
+        if (items == null || items.isEmpty() || items.size() > MAX_ADDRESSES_PER_USER) {
+            throw new WalletException(MessageKeys.VALIDATION_DEPOSIT_ADDRESS_COUNT, HttpStatus.BAD_REQUEST);
         }
 
-        String address = request.getAddress().trim();
-        if (address.isEmpty()) {
-            throw new WalletException(MessageKeys.VALIDATION_DEPOSIT_ADDRESS_NOT_BLANK, HttpStatus.BAD_REQUEST);
+        // Check everything before touching the database.
+        Set<String> seen = new HashSet<>();
+        for (SaveUserDepositAddressRequest.Item item : items) {
+            if (item.getCurrency() == null || item.getNetwork() == null
+                    || !isSupported(item.getCurrency(), item.getNetwork())) {
+                throw new WalletException(MessageKeys.DEPOSIT_ADDRESS_INVALID_NETWORK, HttpStatus.BAD_REQUEST);
+            }
+            if (item.getAddress() == null || item.getAddress().trim().isEmpty()) {
+                throw new WalletException(MessageKeys.VALIDATION_DEPOSIT_ADDRESS_NOT_BLANK, HttpStatus.BAD_REQUEST);
+            }
+            if (!seen.add(key(item.getCurrency(), item.getNetwork()))) {
+                throw new WalletException(MessageKeys.DEPOSIT_ADDRESS_DUPLICATE, HttpStatus.BAD_REQUEST);
+            }
         }
 
-        // One address per user: the first save creates it, later saves replace it.
-        // Deposit orders keep the address they were created with.
-        UserDepositAddress entity = addressRepository.findByUserId(userId).orElseGet(() -> {
-            UserDepositAddress created = new UserDepositAddress();
-            created.setUserId(userId);
-            return created;
-        });
-        entity.setCurrency(request.getCurrency());
-        entity.setNetwork(request.getNetwork());
-        entity.setAddress(address);
+        // Serialises concurrent saves for this user so the limit of two always holds.
+        userRepository.findByIdForUpdate(userId);
 
-        return toResponse(user, addressRepository.saveAndFlush(entity));
+        // The request is the user's full set: rows it names are updated or created,
+        // the others are removed. Deposit orders keep the address they were created with.
+        Map<String, UserDepositAddress> existing = addressRepository.findAllByUserId(userId).stream()
+                .collect(Collectors.toMap(a -> key(a.getCurrency(), a.getNetwork()), Function.identity()));
+
+        List<UserDepositAddress> kept = new ArrayList<>();
+        for (SaveUserDepositAddressRequest.Item item : items) {
+            UserDepositAddress entity = existing.remove(key(item.getCurrency(), item.getNetwork()));
+            if (entity == null) {
+                entity = new UserDepositAddress();
+                entity.setUserId(userId);
+                entity.setCurrency(item.getCurrency());
+                entity.setNetwork(item.getNetwork());
+            }
+            entity.setAddress(item.getAddress().trim());
+            kept.add(entity);
+        }
+
+        addressRepository.deleteAll(existing.values());
+        addressRepository.flush();
+        List<UserDepositAddress> saved = addressRepository.saveAllAndFlush(kept);
+
+        return toResponse(user, saved);
+    }
+
+    private static String key(Stablecoin currency, CryptoNetwork network) {
+        return currency.name() + ":" + network.name();
     }
 
     static boolean isSupported(Stablecoin currency, CryptoNetwork network) {
@@ -101,13 +134,16 @@ public class UserDepositAddressServiceImpl implements UserDepositAddressService 
                 || (currency == Stablecoin.USDC && (network == CryptoNetwork.BASE || network == CryptoNetwork.BEP20));
     }
 
-    private UserDepositAddressResponse toResponse(User user, UserDepositAddress address) {
+    private UserDepositAddressResponse toResponse(User user, List<UserDepositAddress> addresses) {
         return UserDepositAddressResponse.builder()
                 .userId(user.getId())
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .status(user.getStatus() == null ? null : user.getStatus().name())
-                .depositAddress(AssignedDepositAddressResponse.from(address))
+                .depositAddresses(addresses.stream()
+                        .sorted(UserDepositAddress.DISPLAY_ORDER)
+                        .map(AssignedDepositAddressResponse::from)
+                        .toList())
                 .build();
     }
 }

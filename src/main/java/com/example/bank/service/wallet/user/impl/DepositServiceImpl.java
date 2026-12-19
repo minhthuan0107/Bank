@@ -92,8 +92,10 @@ public class DepositServiceImpl implements DepositService {
                 .availableBalance(wallet.getAvailableBalance())
                 .feePercent(settings.getDepositFeePercent())
                 .minAmount(settings.getMinDepositAmount())
-                .depositAddress(AssignedDepositAddressResponse.from(
-                        userDepositAddressRepository.findByUserId(userId).orElse(null)))
+                .depositAddresses(userDepositAddressRepository.findAllByUserId(userId).stream()
+                        .sorted(UserDepositAddress.DISPLAY_ORDER)
+                        .map(AssignedDepositAddressResponse::from)
+                        .toList())
                 .build();
     }
 
@@ -121,8 +123,8 @@ public class DepositServiceImpl implements DepositService {
         }
 
 
-        // ===== GET THE USER'S OWN DEPOSIT ADDRESS =====
-        UserDepositAddress depositAddress = assignedAddress(userId);
+        // ===== GET THE USER'S CHOSEN DEPOSIT ADDRESS =====
+        UserDepositAddress depositAddress = assignedAddress(userId, request.getCurrency(), request.getNetwork());
 
         // ===== CALCULATE FEE =====
         BigDecimal fee = request.getAmount()
@@ -172,8 +174,8 @@ public class DepositServiceImpl implements DepositService {
             );
         }
 
-        // ===== GET THE USER'S OWN DEPOSIT ADDRESS =====
-        UserDepositAddress depositAddress = assignedAddress(userId);
+        // ===== GET THE USER'S CHOSEN DEPOSIT ADDRESS =====
+        UserDepositAddress depositAddress = assignedAddress(userId, request.getCurrency(), request.getNetwork());
 
         // ===== CALCULATE DEPOSIT FEE =====
         BigDecimal fee = request.getAmount()
@@ -226,13 +228,33 @@ public class DepositServiceImpl implements DepositService {
         return CreateDepositOrderResponse.from(order);
     }
 
-    // The address an admin entered for this user; deposits are refused until it exists.
-    private UserDepositAddress assignedAddress(Long userId) {
-        return userDepositAddressRepository.findByUserId(userId)
-                .orElseThrow(() -> new WalletException(
-                        MessageKeys.DEPOSIT_ADDRESS_NOT_ASSIGNED,
-                        HttpStatus.BAD_REQUEST
-                ));
+    // One of the addresses an admin entered for this user; deposits are refused until one exists.
+    // With a single address it is used by default. With two the user must say which one,
+    // by currency and network (either alone is enough when it picks exactly one).
+    private UserDepositAddress assignedAddress(Long userId, Stablecoin currency, CryptoNetwork network) {
+        List<UserDepositAddress> own = userDepositAddressRepository.findAllByUserId(userId);
+        if (own.isEmpty()) {
+            throw new WalletException(MessageKeys.DEPOSIT_ADDRESS_NOT_ASSIGNED, HttpStatus.BAD_REQUEST);
+        }
+
+        if (currency == null && network == null) {
+            if (own.size() == 1) {
+                return own.get(0);
+            }
+            throw new WalletException(MessageKeys.DEPOSIT_ADDRESS_SELECTION_REQUIRED, HttpStatus.BAD_REQUEST);
+        }
+
+        List<UserDepositAddress> matches = own.stream()
+                .filter(a -> currency == null || a.getCurrency() == currency)
+                .filter(a -> network == null || a.getNetwork() == network)
+                .toList();
+        if (matches.isEmpty()) {
+            throw new WalletException(MessageKeys.DEPOSIT_ADDRESS_SELECTION_INVALID, HttpStatus.BAD_REQUEST);
+        }
+        if (matches.size() > 1) {
+            throw new WalletException(MessageKeys.DEPOSIT_ADDRESS_SELECTION_REQUIRED, HttpStatus.BAD_REQUEST);
+        }
+        return matches.get(0);
     }
 
     private String generateOrderNo() {
